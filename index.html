@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>HTML to APK Studio (Clean v1)</title>
   <style>
     :root {
@@ -16,30 +16,34 @@
       --border: #334155;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 14px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
     h1 { margin: 0 0 6px; font-size: 20px; }
-    p { margin: 0; color: var(--muted); font-size: 13px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+    p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
     input, textarea {
       width: 100%; padding: 10px 12px; border-radius: 8px;
-      border: 1px solid var(--border); background: #0b1220; color: var(--text); font-size: 14px;
+      border: 1px solid var(--border); background: #0b1220; color: var(--text);
     }
-    textarea { min-height: 120px; font-family: ui-monospace, monospace; font-size: 12px; }
+    textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
     button {
-      padding: 11px 10px; border: 0; border-radius: 8px; font-weight: 600;
-      cursor: pointer; font-size: 13px; color: #0b1220;
+      padding: 11px 10px; border: 0; border-radius: 8px;
+      cursor: pointer; font-size: 13px; font-weight: 600; color: #0b1220;
     }
     .btn-build { background: var(--accent); }
     .btn-install { background: var(--ok); }
     .btn-uninstall { background: var(--warn); }
     .status {
       margin-top: 12px; padding: 10px 12px; border-radius: 8px;
-      background: #0b1220; border: 1px solid var(--border); font-size: 12px;
-      white-space: pre-wrap; word-break: break-word;
+      background: #0b1220; border: 1px solid var(--border);
+      white-space: pre-wrap; word-break: break-word; font-size: 12px;
+    }
+    @media (max-width: 540px) {
+      .row { grid-template-columns: 1fr; }
+      .actions { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -62,8 +66,8 @@
 
       <div class="row">
         <div>
-          <label for="repoOwner">GitHub Owner / Repo (owner/repo)</label>
-          <input id="repoFull" placeholder="username/Html-to-apk-studios" />
+          <label for="repoFull">GitHub Owner / Repo (owner/repo)</label>
+          <input id="repoFull" placeholder="username/html-to-apk-clean" value="mohammedwajid5858-sketch/html-to-apk-clean" />
         </div>
         <div>
           <label for="apkUrl">Direct APK Release URL</label>
@@ -108,6 +112,16 @@
       return btoa(bin);
     }
 
+    async function resolveApkUrl(ownerRepo, manualUrl) {
+      if (manualUrl && manualUrl.trim()) return manualUrl.trim();
+      const res = await fetch(`https://api.github.com/repos/${ownerRepo}/releases/latest`);
+      if (!res.ok) throw new Error("Latest release nahi mila");
+      const data = await res.json();
+      const apkAsset = (data.assets || []).find((a) => a.name.endsWith(".apk"));
+      if (!apkAsset) throw new Error("Release mein APK file nahi mili");
+      return apkAsset.browser_download_url;
+    }
+
     document.getElementById("buildBtn").addEventListener("click", async () => {
       const repoFull = document.getElementById("repoFull").value.trim();
       const token = document.getElementById("ghToken").value.trim();
@@ -116,7 +130,7 @@
       const htmlCode = document.getElementById("htmlCode").value;
 
       if (!repoFull.includes("/") || !token) {
-        return log("Error: owner/repo aur GitHub PAT dono bharo.");
+        return log("Error: owner/repo aur GitHub PAT dono daalo.");
       }
 
       log("Uploading build-src/index.html...");
@@ -146,7 +160,8 @@
       });
 
       if (!putRes.ok) {
-        return log(`Upload failed (${putRes.status}): ${await putRes.text()}`);
+        const errText = await putRes.text();
+        return log(`Upload failed (${putRes.status}): ${errText}`);
       }
 
       log("Triggering workflow build.yml...");
@@ -160,17 +175,31 @@
       });
 
       if (!dispatchRes.ok) {
-        return log(`Dispatch failed (${dispatchRes.status}): ${await dispatchRes.text()}`);
+        const errText = await dispatchRes.text();
+        return log(`Dispatch failed (${dispatchRes.status}): ${errText}`);
       }
 
       log("Build started! GitHub Actions tab mein APK banne ke baad Install APK use karein.");
     });
 
-    document.getElementById("installBtn").addEventListener("click", () => {
-      const apkUrl = document.getElementById("apkUrl").value.trim();
-      if (!apkUrl) return log("Error: Direct APK Release URL daalo.");
-      window.location.href = apkUrl;
-      log("Opening APK download/installer...");
+    document.getElementById("installBtn").addEventListener("click", async () => {
+      const repoFull = document.getElementById("repoFull").value.trim();
+      const apkUrlInput = document.getElementById("apkUrl");
+      const manualUrl = apkUrlInput.value.trim();
+
+      if (!manualUrl && !repoFull.includes("/")) {
+        return log("Error: Direct APK Release URL ya valid owner/repo daalo.");
+      }
+
+      try {
+        log("Fetching latest APK release...");
+        const apkUrl = await resolveApkUrl(repoFull, manualUrl);
+        apkUrlInput.value = apkUrl;
+        window.location.href = apkUrl;
+        log("Opening APK download/installer...");
+      } catch (err) {
+        log(`Error: ${err.message}`);
+      }
     });
 
     document.getElementById("uninstallBtn").addEventListener("click", () => {
@@ -178,7 +207,7 @@
       if (!pkg) return log("Error: Package Name daalo.");
       const isAndroid = /Android/i.test(navigator.userAgent);
       if (!isAndroid) {
-        return log(`Uninstall intent sirf Android phone par kaam karta hai. Target: ${pkg}`);
+        return log("Uninstall intent sirf Android phone par kaam karta hai.");
       }
       window.location.href = `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:${pkg};end`;
       log(`Opening App Info / Uninstall for ${pkg}...`);

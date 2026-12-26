@@ -88,10 +88,10 @@ jobs:
           K_ALIAS: ${{ secrets.KEY_ALIAS }}
           K_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
+          KEYSTORE_ABS="$(pwd)/upload-keystore.jks"
           cd app-build/android
-          cp ../../upload-keystore.jks app/upload-keystore.jks
           ./gradlew bundleRelease \
-            -Pandroid.injected.signing.store.file=app/upload-keystore.jks \
+            -Pandroid.injected.signing.store.file="$KEYSTORE_ABS" \
             -Pandroid.injected.signing.store.password="$KS_PASS" \
             -Pandroid.injected.signing.key.alias="$K_ALIAS" \
             -Pandroid.injected.signing.key.password="$K_PASS"

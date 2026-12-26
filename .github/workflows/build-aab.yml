@@ -50,9 +50,10 @@ jobs:
           K_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > upload-keystore.jks
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > upload-keystore.jks
+            keytool -list -keystore upload-keystore.jks -storepass "$KS_PASS" >/dev/null
             echo "generated=false" >> "$GITHUB_OUTPUT"
-            echo "Loaded existing keystore from secrets."
+            echo "Loaded and verified existing keystore from secrets."
           else
             keytool -genkey -v \
               -keystore upload-keystore.jks \
@@ -100,13 +101,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: signed-release-aab
-          path: app-build/android/app/build/outputs/bundle/release/*.aab
-
-      - name: Upload Keystore Backup (First Run Only)
-        if: steps.ks.outputs.generated == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: KEEP-SAFE-keystore-backup
-          path: |
-            upload-keystore.jks
-            upload-keystore.jks.base64
+          path: app-build/android/app/build/

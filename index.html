@@ -15,7 +15,6 @@
       --sky: #0ea5e9;
       --violet: #8b5cf6;
       --green: #10b981;
-      --amber: #f59e0b;
       --red: #ef4444;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -30,7 +29,7 @@
     .studio {
       max-width: 640px;
       margin: 0 auto;
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(15, 23, 42, 0.95);
       border: 1px solid var(--line);
       border-radius: 24px;
       overflow: hidden;
@@ -121,17 +120,30 @@
     .row:last-child { border-bottom: 0; }
     .row span:first-child { color: var(--muted); }
     .row span:last-child { font-weight: 600; text-align: right; word-break: break-all; }
-    .actions { display: grid; gap: 10px; }
+    .build-group { margin-bottom: 12px; }
     .btn {
-      width: 100%; border: 0; border-radius: 13px; padding: 13px 16px;
-      color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer;
+      width: 100%; border: 0; border-radius: 14px; padding: 14px 16px;
+      color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
     }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-apk { background: linear-gradient(135deg, #0284c7, var(--sky)); }
     .btn-aab { background: linear-gradient(135deg, #6d28d9, var(--violet)); }
-    .btn-dl { background: linear-gradient(135deg, #059669, var(--green)); }
-    .btn-ghost { background: #1e293b; border: 1px solid var(--line); }
-    .btn-warn { background: #b45309; }
+    .dl-slot {
+      display: none;
+      margin-top: 8px;
+    }
+    .dl-slot.show { display: block; }
+    .btn-dl {
+      width: 100%; border: 0; border-radius: 12px; padding: 12px 14px;
+      color: #04160f; font-size: 14px; font-weight: 800; cursor: pointer;
+      background: linear-gradient(135deg, #34d399, var(--green));
+    }
+    .btn-dl:disabled {
+      background: #1e293b;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      cursor: not-allowed;
+    }
     .nav { display: flex; gap: 10px; margin-top: 14px; }
     .nav button {
       flex: 1; border: 1px solid var(--line); background: var(--bg);
@@ -139,22 +151,31 @@
     }
     .nav button.primary { background: var(--sky); border-color: var(--sky); color: #061326; }
     .status {
-      margin-top: 14px; padding: 12px 14px; border-radius: 14px;
-      background: var(--bg); border: 1px solid var(--line); font-size: 13px; line-height: 1.5;
+      margin-top: 14px; padding: 13px 15px; border-radius: 14px;
+      background: var(--bg); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.55;
     }
-    .live-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .live-card {
+      margin-top: 12px;
+      margin-bottom: 0;
+      padding: 18px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(19, 31, 54, 0.98), rgba(10, 17, 32, 0.98));
+      border: 1px solid #314870;
+    }
+    .live-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .live-title { font-size: 16px; font-weight: 800; }
     .pill {
-      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
-      text-transform: uppercase; background: rgba(14, 165, 233, 0.18); color: #7dd3fc;
+      padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      text-transform: uppercase; background: rgba(14, 165, 233, 0.2); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
     }
-    .pill.ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
-    .pill.err { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
-    .bar { height: 8px; border-radius: 999px; background: #1e293b; overflow: hidden; margin: 10px 0; }
-    .bar > div { height: 100%; width: 0%; background: var(--sky); transition: width 0.35s ease; }
-    .bar.ok > div { width: 100%; background: var(--green); }
-    .bar.err > div { width: 100%; background: var(--red); }
-    .dl-box { display: none; margin-top: 12px; }
-    .dl-box.show { display: block; }
+    .pill.ok { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+    .pill.err { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .bar { height: 14px; border-radius: 999px; background: #0f172a; border: 1px solid #243656; overflow: hidden; margin: 14px 0 12px; }
+    .bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.35s ease; }
+    .bar.ok > div { width: 100%; background: linear-gradient(90deg, #059669, #34d399); }
+    .bar.err > div { width: 100%; background: linear-gradient(90deg, #dc2626, #f87171); }
+    .live-meta { font-size: 13.5px; line-height: 1.6; color: #cbd5e1; }
     a { color: #38bdf8; }
     @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
   </style>
@@ -249,15 +270,18 @@
           <div class="row"><span>AdMob</span><span id="sumAds">Off</span></div>
         </div>
 
-        <div class="actions">
+        <div class="build-group">
           <button id="buildApkBtn" class="btn btn-apk" type="button" onclick="startBuild('apk')">Build APK</button>
-          <button id="buildAabBtn" class="btn btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
-          <button class="btn btn-ghost" type="button" onclick="openActions()">Open GitHub Actions</button>
-          <button class="btn btn-warn" type="button" onclick="uninstallApp()">App Info / Uninstall</button>
+          <div id="apkDlSlot" class="dl-slot">
+            <button id="apkDlBtn" class="btn-dl" type="button" disabled onclick="downloadFile('apk')">APK Build Ho Raha Hai...</button>
+          </div>
         </div>
 
-        <div id="dlBox" class="dl-box">
-          <button id="directDlBtn" class="btn btn-dl" type="button" onclick="downloadCompletedBuild()">Download Ready File</button>
+        <div class="build-group">
+          <button id="buildAabBtn" class="btn btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
+          <div id="aabDlSlot" class="dl-slot">
+            <button id="aabDlBtn" class="btn-dl" type="button" disabled onclick="downloadFile('aab')">AAB Build Ho Raha Hai...</button>
+          </div>
         </div>
 
         <div class="nav"><button type="button" onclick="goStep(2)">&larr; Back</button></div>
@@ -265,13 +289,13 @@
 
       <div id="status" class="status">Ready.</div>
 
-      <div class="card" style="margin-top:10px; margin-bottom:0;">
+      <div class="live-card">
         <div class="live-head">
-          <strong>GitHub Actions Live</strong>
+          <span class="live-title">GitHub Actions Live Monitor</span>
           <span id="livePill" class="pill">Idle</span>
         </div>
         <div id="liveBar" class="bar"><div></div></div>
-        <div id="liveMeta" style="font-size:12.5px; color:var(--muted);">Build start hone ke baad live status aur direct download yahan aayega.</div>
+        <div id="liveMeta" class="live-meta">Build APK या Build AAB पर क्लिक करें — लाइव प्रोग्रेस और डाउनलोड यहीं दिखेगा।</div>
       </div>
     </div>
   </div>
@@ -283,7 +307,6 @@
     const RELEASE_AAB_URL = "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-release.aab";
 
     let currentStep = 0, iconBase64Png = "", pollTimer = null, elapsedTimer = null, startedAt = 0;
-    let lastMode = "apk", lastRunUrl = ACTIONS_URL;
 
     const htmlFileInput = document.getElementById("htmlFile");
     const htmlPasteInput = document.getElementById("htmlPaste");
@@ -294,8 +317,10 @@
     const livePill = document.getElementById("livePill");
     const liveBar = document.getElementById("liveBar");
     const liveMeta = document.getElementById("liveMeta");
-    const dlBox = document.getElementById("dlBox");
-    const directDlBtn = document.getElementById("directDlBtn");
+    const apkDlSlot = document.getElementById("apkDlSlot");
+    const aabDlSlot = document.getElementById("aabDlSlot");
+    const apkDlBtn = document.getElementById("apkDlBtn");
+    const aabDlBtn = document.getElementById("aabDlBtn");
 
     function toggleAds() {
       const on = document.getElementById("adsEnabled").checked;
@@ -369,16 +394,28 @@
     const toB64 = s => btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(""));
     function stopTimers() { clearInterval(pollTimer); clearInterval(elapsedTimer); pollTimer = elapsedTimer = null; }
 
-    function showDownloadButton(mode) {
-      dlBox.classList.add("show");
-      directDlBtn.textContent = mode === "aab" ? "Download Ready AAB" : "Download Ready APK";
+    function setSlotState(mode, state) {
+      const slot = mode === "aab" ? aabDlSlot : apkDlSlot;
+      const btn = mode === "aab" ? aabDlBtn : apkDlBtn;
+      const label = mode === "aab" ? "AAB" : "APK";
+      slot.classList.add("show");
+      if (state === "ready") {
+        btn.disabled = false;
+        btn.textContent = `Download ${label}`;
+      } else if (state === "failed") {
+        btn.disabled = true;
+        btn.textContent = `${label} Build Failed`;
+      } else {
+        btn.disabled = true;
+        btn.textContent = `${label} Build Ho Raha Hai...`;
+      }
     }
 
-    function downloadCompletedBuild() {
-      const url = lastMode === "aab" ? RELEASE_AAB_URL : RELEASE_APK_URL;
+    function downloadFile(mode) {
+      const url = mode === "aab" ? RELEASE_AAB_URL : RELEASE_APK_URL;
       const a = document.createElement("a");
       a.href = url;
-      a.download = lastMode === "aab" ? "app-release.aab" : "app-debug.apk";
+      a.download = mode === "aab" ? "app-release.aab" : "app-debug.apk";
       a.target = "_blank";
       a.rel = "noopener";
       document.body.appendChild(a);
@@ -387,10 +424,9 @@
     }
 
     function startLivePolling(mode) {
-      lastMode = mode;
       stopTimers();
       startedAt = Date.now();
-      dlBox.classList.remove("show");
+      setSlotState(mode, "building");
       liveBar.className = "bar";
       livePill.className = "pill";
       livePill.textContent = "QUEUED";
@@ -401,8 +437,11 @@
           const r = await fetch(`${WORKER_URL}/status?mode=${encodeURIComponent(mode)}`);
           const d = await r.json();
           const run = d?.run;
-          if (!run) { liveMeta.textContent = `Waiting for run... (${sec}s)`; return; }
-          lastRunUrl = run.html_url || ACTIONS_URL;
+          if (!run) {
+            liveMeta.textContent = `Workflow run का इंतज़ार... (${sec}s)`;
+            return;
+          }
+          const runUrl = run.html_url || ACTIONS_URL;
           if (run.status === "completed") {
             stopTimers();
             const ok = run.conclusion === "success";
@@ -410,18 +449,19 @@
             livePill.textContent = ok ? "SUCCESS" : (run.conclusion || "FAILED").toUpperCase();
             liveBar.className = `bar ${ok ? "ok" : "err"}`;
             if (ok) {
-              showDownloadButton(mode);
-              statusEl.innerHTML = `${mode.toUpperCase()} build complete! Direct download button ready hai.`;
-              liveMeta.innerHTML = `Run #${run.id} completed in ${sec}s · <a href="${lastRunUrl}" target="_blank" rel="noopener">Logs &amp; Artifacts</a>`;
+              setSlotState(mode, "ready");
+              statusEl.textContent = `${mode.toUpperCase()} बिल्ड पूरा हो गया! ऊपर Download बटन से फ़ाइल डाउनलोड करें।`;
+              liveMeta.innerHTML = `Run #${run.id} (${mode.toUpperCase()}) completed in ${sec}s · <a href="${runUrl}" target="_blank" rel="noopener">Logs</a>`;
             } else {
-              statusEl.innerHTML = `${mode.toUpperCase()} build failed. <a href="${lastRunUrl}" target="_blank" rel="noopener">Logs check karo</a>.`;
-              liveMeta.innerHTML = `Run #${run.id} failed in ${sec}s · <a href="${lastRunUrl}" target="_blank" rel="noopener">View Logs</a>`;
+              setSlotState(mode, "failed");
+              statusEl.innerHTML = `${mode.toUpperCase()} बिल्ड फेल हो गया। <a href="${runUrl}" target="_blank" rel="noopener">Logs देखें</a>.`;
+              liveMeta.innerHTML = `Run #${run.id} (${mode.toUpperCase()}) failed in ${sec}s · <a href="${runUrl}" target="_blank" rel="noopener">View Logs</a>`;
             }
           } else {
             const pct = Math.min(90, 15 + Math.floor(sec / 2));
             liveBar.firstElementChild.style.width = `${pct}%`;
             livePill.textContent = run.status.replace("_", " ").toUpperCase();
-            liveMeta.innerHTML = `Run #${run.id} (${mode.toUpperCase()}) · ${sec}s · <a href="${lastRunUrl}" target="_blank" rel="noopener">Live Log</a>`;
+            liveMeta.innerHTML = `Run #${run.id} (${mode.toUpperCase()}) · ${sec}s · <a href="${runUrl}" target="_blank" rel="noopener">Live Log</a>`;
           }
         } catch {
           liveMeta.textContent = `Polling... (${sec}s)`;
@@ -440,9 +480,9 @@
 
     async function startBuild(mode) {
       const html = htmlPasteInput.value;
-      if (!html.trim()) { statusEl.textContent = "Step 3 mein HTML upload ya paste karo."; return; }
+      if (!html.trim()) { statusEl.textContent = "Step 3 में HTML अपलोड या पेस्ट करें।"; return; }
       buildApkBtn.disabled = buildAabBtn.disabled = true;
-      statusEl.textContent = "Build request bhej rahe hain...";
+      statusEl.textContent = `${mode.toUpperCase()} बिल्ड रिक्वेस्ट भेजी जा रही है...`;
       try {
         const res = await fetch(WORKER_URL, {
           method: "POST",
@@ -464,19 +504,13 @@
         });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || `Error ${res.status}`);
-        statusEl.innerHTML = `${mode.toUpperCase()} build start ho gaya! <a href="${data.actionsUrl || ACTIONS_URL}" target="_blank" rel="noopener">GitHub Actions</a> monitor chal raha hai.`;
+        statusEl.textContent = `${mode.toUpperCase()} बिल्ड शुरू हो गया है। पूरा होते ही नीचे/बटन में Download दिख जाएगा।`;
         startLivePolling(mode);
       } catch (e) {
         statusEl.textContent = `Error: ${e.message}`;
       } finally {
         buildApkBtn.disabled = buildAabBtn.disabled = false;
       }
-    }
-
-    function openActions() { window.open(lastRunUrl || ACTIONS_URL, "_blank", "noopener"); }
-    function uninstallApp() {
-      const pkg = packageName.value.trim();
-      if (pkg) window.location.href = `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:${pkg};end`;
     }
   </script>
 </body>

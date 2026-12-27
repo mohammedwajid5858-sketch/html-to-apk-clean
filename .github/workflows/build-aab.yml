@@ -44,14 +44,24 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: npm-cap-aab-${{ runner.os }}-v1
+          key: npm-cap-aab-${{ runner.os }}-v2
           restore-keys: |
             npm-cap-aab-${{ runner.os }}-
 
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
       - name: Setup Capacitor & AdMob
+        env:
+          ADS_ENABLED: ${{ inputs.ads_enabled }}
         run: |
           npm init -y
-          npm install --no-audit --no-fund --cache ~/.npm @capacitor/core @capacitor/cli @capacitor/android @capacitor/community-admob
+          npm install --no-audit --no-fund --cache ~/.npm @capacitor/core @capacitor/cli @capacitor/android
+          if [ "$ADS_ENABLED" = "true" ]; then
+            npm install --no-audit --no-fund --cache ~/.npm @capacitor-community/admob || true
+          fi
           npx cap init "${{ inputs.app_name }}" "${{ inputs.package_name }}" --web-dir=build-src
           npx cap add android
           if [ -f build-src/icon.png ]; then
@@ -92,7 +102,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-cap-aab-${{ runner.os }}-v1
+          key: gradle-cap-aab-${{ runner.os }}-v2
           restore-keys: |
             gradle-cap-aab-${{ runner.os }}-
 

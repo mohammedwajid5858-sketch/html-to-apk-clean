@@ -131,13 +131,28 @@
     .dl-slot { display: none; margin-top: 8px; }
     .dl-slot.show { display: block; }
     .btn-dl {
-      width: 100%; border: 0; border-radius: 12px; padding: 12px 14px;
-      color: #04160f; font-size: 14px; font-weight: 800; cursor: pointer;
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #04160f;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
       background: linear-gradient(135deg, #34d399, var(--green));
     }
-    .btn-dl:disabled {
-      background: #1e293b; color: var(--muted);
-      border: 1px solid var(--line); cursor: not-allowed;
+    .btn-dl.building {
+      background: #1e293b;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+    .btn-dl.failed {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
     }
     .quick-links {
       display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12.5px;
@@ -180,7 +195,7 @@
     <div class="head">
       <div class="head-row">
         <h1>HTML to APK &amp; AAB Studio</h1>
-        <span class="tag">Fast Poll 3s</span>
+        <span class="tag">Direct Download</span>
       </div>
       <p>Mobile-first build wizard with AdMob config &amp; direct download</p>
       <div class="stepper">
@@ -267,15 +282,15 @@
 
         <div class="build-group">
           <button id="buildApkBtn" class="btn btn-apk" type="button" onclick="startBuild('apk')">Build APK</button>
-          <div id="apkDlSlot" class="dl-slot">
-            <button id="apkDlBtn" class="btn-dl" type="button" disabled onclick="downloadFile('apk')">APK Build Ho Raha Hai...</button>
+          <div id="apkDlSlot" class="dl-slot show">
+            <a id="apkDlLink" class="btn-dl building" href="https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-debug.apk" download="app-debug.apk" target="_blank" rel="noopener">APK Build Ho Raha Hai... (Tap to Download)</a>
           </div>
         </div>
 
         <div class="build-group">
           <button id="buildAabBtn" class="btn btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
-          <div id="aabDlSlot" class="dl-slot">
-            <button id="aabDlBtn" class="btn-dl" type="button" disabled onclick="downloadFile('aab')">AAB Build Ho Raha Hai...</button>
+          <div id="aabDlSlot" class="dl-slot show">
+            <a id="aabDlLink" class="btn-dl building" href="https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-release.aab" download="app-release.aab" target="_blank" rel="noopener">AAB Build Ho Raha Hai... (Tap to Download)</a>
           </div>
         </div>
 
@@ -318,10 +333,8 @@
     const livePill = document.getElementById("livePill");
     const liveBar = document.getElementById("liveBar");
     const liveMeta = document.getElementById("liveMeta");
-    const apkDlSlot = document.getElementById("apkDlSlot");
-    const aabDlSlot = document.getElementById("aabDlSlot");
-    const apkDlBtn = document.getElementById("apkDlBtn");
-    const aabDlBtn = document.getElementById("aabDlBtn");
+    const apkDlLink = document.getElementById("apkDlLink");
+    const aabDlLink = document.getElementById("aabDlLink");
 
     function toggleAds() {
       const on = document.getElementById("adsEnabled").checked;
@@ -396,32 +409,27 @@
     function stopTimers() { clearInterval(pollTimer); clearInterval(elapsedTimer); pollTimer = elapsedTimer = null; }
 
     function setSlotState(mode, state) {
-      const slot = mode === "aab" ? aabDlSlot : apkDlSlot;
-      const btn = mode === "aab" ? aabDlBtn : apkDlBtn;
+      const el = mode === "aab" ? aabDlLink : apkDlLink;
       const label = mode === "aab" ? "AAB" : "APK";
-      slot.classList.add("show");
-      if (state === "ready") {
-        btn.disabled = false;
-        btn.textContent = `Download ${label}`;
-      } else if (state === "failed") {
-        btn.disabled = true;
-        btn.textContent = `${label} Build Failed`;
-      } else {
-        btn.disabled = true;
-        btn.textContent = `${label} Build Ho Raha Hai...`;
-      }
-    }
+      const directUrl = mode === "aab" ? RELEASE_AAB_URL : RELEASE_APK_URL;
+      const filename = mode === "aab" ? "app-release.aab" : "app-debug.apk";
 
-    function downloadFile(mode) {
-      const url = mode === "aab" ? RELEASE_AAB_URL : RELEASE_APK_URL;
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = mode === "aab" ? "app-release.aab" : "app-debug.apk";
-      a.target = "_blank";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      el.classList.remove("building", "failed");
+      if (state === "ready") {
+        el.href = directUrl;
+        el.setAttribute("download", filename);
+        el.textContent = `Download ${label} Now`;
+      } else if (state === "failed") {
+        el.classList.add("failed");
+        el.href = ACTIONS_URL;
+        el.removeAttribute("download");
+        el.textContent = `${label} Build Failed (View Logs)`;
+      } else {
+        el.classList.add("building");
+        el.href = directUrl;
+        el.setAttribute("download", filename);
+        el.textContent = `${label} Build Ho Raha Hai... (Tap to Download)`;
+      }
     }
 
     function startLivePolling(mode) {
@@ -451,7 +459,7 @@
             liveBar.className = `bar ${ok ? "ok" : "err"}`;
             if (ok) {
               setSlotState(mode, "ready");
-              statusEl.innerHTML = `${mode.toUpperCase()} build complete! <a href="${RELEASE_TAG_URL}" target="_blank" rel="noopener">Releases</a> या <a href="${runUrl}" target="_blank" rel="noopener">Artifacts</a> से भी डाउनलोड कर सकते हैं।`;
+              statusEl.innerHTML = `${mode.toUpperCase()} build complete! Upar button se direct download karein ya <a href="${RELEASE_TAG_URL}" target="_blank" rel="noopener">Releases</a> / <a href="${runUrl}" target="_blank" rel="noopener">Artifacts</a> dekhein.`;
               liveMeta.innerHTML = `Stage: Ready · Run #${run.id} (${sec}s) · <a href="${RELEASE_TAG_URL}" target="_blank" rel="noopener">Releases</a> · <a href="${runUrl}" target="_blank" rel="noopener">Logs</a>`;
             } else {
               setSlotState(mode, "failed");

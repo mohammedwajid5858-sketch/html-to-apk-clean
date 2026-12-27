@@ -6,9 +6,10 @@
   <title>HTML to APK &amp; AAB Studio</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
+      --bg: #0b1220;
+      --card: #131c31;
+      --surface: #0b1220;
+      --border: #263454;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #0284c7;
@@ -26,59 +27,140 @@
       font-family: Inter, system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
+      padding: 14px;
     }
-    .wrap {
-      max-width: 640px;
+    .app {
+      max-width: 620px;
       margin: 0 auto;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
     }
-    h1 { margin: 0 0 6px; font-size: 22px; }
-    .sub { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .topbar {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65);
+    }
+    .topbar h1 { margin: 0; font-size: 20px; }
+    .topbar p { margin: 4px 0 14px; font-size: 12.5px; color: var(--muted); }
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .step-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+    .step-pill.active {
+      background: rgba(2, 132, 199, 0.18);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+    .step-pill.done {
+      border-color: rgba(22, 163, 74, 0.6);
+      color: #86efac;
+    }
+    .body { padding: 20px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .page-title { margin: 0 0 4px; font-size: 17px; }
+    .page-sub { margin: 0 0 16px; font-size: 12.5px; color: var(--muted); }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .field { margin-bottom: 14px; }
-    label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+    label { display: block; font-size: 12.5px; color: #cbd5e1; margin-bottom: 6px; }
     input, textarea {
       width: 100%;
       border: 1px solid var(--border);
-      background: #0f172a;
+      background: var(--surface);
       color: var(--text);
-      border-radius: 10px;
-      padding: 11px 12px;
+      border-radius: 12px;
+      padding: 12px;
       font-size: 14px;
     }
-    textarea { min-height: 140px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-    .icon-row {
+    textarea {
+      min-height: 150px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .icon-row { display: flex; align-items: center; gap: 12px; }
+    .icon-box {
+      width: 66px;
+      height: 66px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
       display: flex;
       align-items: center;
-      gap: 12px;
-    }
-    .icon-preview {
-      width: 60px;
-      height: 60px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      object-fit: cover;
+      justify-content: center;
+      overflow: hidden;
       flex-shrink: 0;
+      font-size: 10.5px;
+      color: var(--muted);
+      text-align: center;
+      padding: 4px;
     }
+    .icon-box img { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .icon-box.has-img img { display: block; }
+    .icon-box.has-img span { display: none; }
     .icon-meta { flex: 1; }
     .clear-link {
-      display: inline-block;
       margin-top: 6px;
-      font-size: 12px;
-      color: #38bdf8;
       background: none;
       border: 0;
       padding: 0;
-      width: auto;
-      font-weight: 500;
+      color: #38bdf8;
+      font-size: 12px;
       cursor: pointer;
     }
-    .btns { display: grid; gap: 10px; margin-top: 8px; }
+    .summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    }
+    .summary-row:last-child { border-bottom: 0; }
+    .summary-row span:first-child { color: var(--muted); }
+    .summary-row span:last-child { font-weight: 600; text-align: right; word-break: break-all; }
+    .nav {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .nav button {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .btns { display: grid; gap: 10px; }
     button.action-btn {
       width: 100%;
       border: 0;
@@ -89,7 +171,7 @@
       font-weight: 600;
       cursor: pointer;
     }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-apk { background: var(--primary); }
     .btn-apk:hover { background: var(--primary-hover); }
     .btn-aab { background: var(--aab); }
@@ -101,8 +183,8 @@
     .status {
       margin-top: 14px;
       padding: 12px;
-      border-radius: 10px;
-      background: #0f172a;
+      border-radius: 12px;
+      background: var(--surface);
       border: 1px solid var(--border);
       font-size: 13px;
       line-height: 1.5;
@@ -113,93 +195,171 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>HTML to APK &amp; AAB Studio</h1>
-    <p class="sub">
-      Build APK triggers <code>build.yml</code>, Build AAB pushes HTML (and optional <code>build-src/icon.png</code>) then triggers <code>build-aab.yml</code>, Install APK opens release URL, Uninstall App opens Android App Info.
-    </p>
-
-    <div class="field">
-      <label for="appName">App Name</label>
-      <input id="appName" type="text" value="Tech Hisab Pro" />
-    </div>
-
-    <div class="field">
-      <label for="packageName">Package Name</label>
-      <input id="packageName" type="text" value="com.techhisabpro" />
-    </div>
-
-    <div class="grid">
-      <div class="field">
-        <label for="versionCode">Version Code</label>
-        <input id="versionCode" type="number" min="1" value="2" />
-      </div>
-      <div class="field">
-        <label for="versionName">Version Name</label>
-        <input id="versionName" type="text" value="1.0.1" />
+  <div class="app">
+    <div class="topbar">
+      <h1>HTML to APK &amp; AAB Studio</h1>
+      <p>Step-by-step mobile build wizard for Capacitor &amp; GitHub Actions</p>
+      <div class="stepper">
+        <button type="button" class="step-pill active" data-step="0" onclick="goStep(0)">1. App</button>
+        <button type="button" class="step-pill" data-step="1" onclick="goStep(1)">2. GitHub</button>
+        <button type="button" class="step-pill" data-step="2" onclick="goStep(2)">3. Assets</button>
+        <button type="button" class="step-pill" data-step="3" onclick="goStep(3)">4. Build</button>
       </div>
     </div>
 
-    <div class="field">
-      <label for="repo">GitHub Owner / Repo (owner/repo)</label>
-      <input id="repo" type="text" value="mohammedwajid5858-sketch/html-to-apk-clean" />
-    </div>
-
-    <div class="field">
-      <label for="releaseUrl">Direct APK Release URL</label>
-      <input id="releaseUrl" type="text" value="https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-debug.apk" />
-    </div>
-
-    <div class="field">
-      <label for="pat">GitHub PAT (repo + workflow, session only)</label>
-      <input id="pat" type="password" placeholder="ghp_..." autocomplete="off" />
-    </div>
-
-    <div class="field">
-      <label for="iconFile">Upload App Icon (PNG / JPG / WebP -> 1024x1024)</label>
-      <div class="icon-row">
-        <img id="iconPreview" class="icon-preview" alt="App icon preview" />
-        <div class="icon-meta">
-          <input id="iconFile" type="file" accept="image/png,image/jpeg,image/webp" />
-          <button type="button" class="clear-link" onclick="clearIcon()">Remove selected icon</button>
+    <div class="body">
+      <!-- Step 1 -->
+      <section class="page active" data-page="0">
+        <h2 class="page-title">Step 1: App Details</h2>
+        <p class="page-sub">Unique package name aur version details set karein.</p>
+        <div class="field">
+          <label for="appName">App Name</label>
+          <input id="appName" type="text" value="Tech Hisab Pro" />
         </div>
-      </div>
-    </div>
+        <div class="field">
+          <label for="packageName">Package Name</label>
+          <input id="packageName" type="text" value="com.techhisabpro" />
+        </div>
+        <div class="grid">
+          <div class="field">
+            <label for="versionCode">Version Code</label>
+            <input id="versionCode" type="number" min="1" value="2" />
+          </div>
+          <div class="field">
+            <label for="versionName">Version Name</label>
+            <input id="versionName" type="text" value="1.0.1" />
+          </div>
+        </div>
+        <div class="nav">
+          <button type="button" class="primary" onclick="goStep(1)">Next: GitHub →</button>
+        </div>
+      </section>
 
-    <div class="field">
-      <label for="htmlFile">Upload HTML File</label>
-      <input id="htmlFile" type="file" accept=".html,text/html" />
-    </div>
+      <!-- Step 2 -->
+      <section class="page" data-page="1">
+        <h2 class="page-title">Step 2: GitHub &amp; Release</h2>
+        <p class="page-sub">PAT sirf is session ke liye use hota hai (`repo` + `workflow` scopes).</p>
+        <div class="field">
+          <label for="repo">GitHub Owner / Repo (owner/repo)</label>
+          <input id="repo" type="text" value="mohammedwajid5858-sketch/html-to-apk-clean" />
+        </div>
+        <div class="field">
+          <label for="releaseUrl">Direct APK Release URL</label>
+          <input id="releaseUrl" type="text" value="https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-debug.apk" />
+        </div>
+        <div class="field">
+          <label for="pat">GitHub PAT</label>
+          <input id="pat" type="password" placeholder="ghp_..." autocomplete="off" />
+        </div>
+        <div class="nav">
+          <button type="button" onclick="goStep(0)">← Back</button>
+          <button type="button" class="primary" onclick="goStep(2)">Next: Assets →</button>
+        </div>
+      </section>
 
-    <div class="field">
-      <label for="htmlPaste">Or Paste HTML</label>
-      <textarea id="htmlPaste" placeholder="Paste full HTML code here..."></textarea>
-    </div>
+      <!-- Step 3 -->
+      <section class="page" data-page="2">
+        <h2 class="page-title">Step 3: Icon &amp; HTML</h2>
+        <p class="page-sub">Icon 1024×1024 PNG mein convert hokar <code>build-src/icon.png</code> mein jayega.</p>
+        <div class="field">
+          <label for="iconFile">Upload App Icon (PNG / JPG / WebP)</label>
+          <div class="icon-row">
+            <div id="iconBox" class="icon-box">
+              <img id="iconPreview" alt="App icon preview" />
+              <span>No Icon</span>
+            </div>
+            <div class="icon-meta">
+              <input id="iconFile" type="file" accept="image/png,image/jpeg,image/webp" />
+              <button type="button" class="clear-link" onclick="clearIcon()">Remove selected icon</button>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="htmlFile">Upload HTML File</label>
+          <input id="htmlFile" type="file" accept=".html,text/html" />
+        </div>
+        <div class="field">
+          <label for="htmlPaste">Or Paste HTML</label>
+          <textarea id="htmlPaste" placeholder="Paste full HTML code here..."></textarea>
+        </div>
+        <div class="nav">
+          <button type="button" onclick="goStep(1)">← Back</button>
+          <button type="button" class="primary" onclick="goStep(3)">Next: Review &amp; Build →</button>
+        </div>
+      </section>
 
-    <div class="btns">
-      <button id="buildApkBtn" class="action-btn btn-apk" type="button" onclick="startBuild('apk')">Build APK</button>
-      <button id="buildAabBtn" class="action-btn btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
-      <button class="action-btn btn-install" type="button" onclick="installApk()">Install APK</button>
-      <button class="action-btn btn-uninstall" type="button" onclick="uninstallApp()">Uninstall App</button>
-    </div>
+      <!-- Step 4 -->
+      <section class="page" data-page="3">
+        <h2 class="page-title">Step 4: Build &amp; Manage</h2>
+        <p class="page-sub">Pehle <code>build-src/</code> update hoga, uske baad GitHub Actions run hoga.</p>
+        <div class="summary">
+          <div class="summary-row"><span>App</span><span id="sumApp">-</span></div>
+          <div class="summary-row"><span>Package</span><span id="sumPkg">-</span></div>
+          <div class="summary-row"><span>Version</span><span id="sumVer">-</span></div>
+          <div class="summary-row"><span>Repo</span><span id="sumRepo">-</span></div>
+          <div class="summary-row"><span>Icon</span><span id="sumIcon">Default</span></div>
+          <div class="summary-row"><span>HTML</span><span id="sumHtml">Not loaded</span></div>
+        </div>
 
-    <div id="status" class="status">Ready.</div>
+        <div class="btns">
+          <button id="buildApkBtn" class="action-btn btn-apk" type="button" onclick="startBuild('apk')">Build APK</button>
+          <button id="buildAabBtn" class="action-btn btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
+          <button class="action-btn btn-install" type="button" onclick="installApk()">Install APK</button>
+          <button class="action-btn btn-uninstall" type="button" onclick="uninstallApp()">Uninstall App</button>
+        </div>
+
+        <div class="nav">
+          <button type="button" onclick="goStep(2)">← Back to Assets</button>
+        </div>
+      </section>
+
+      <div id="status" class="status">Ready.</div>
+    </div>
   </div>
 
   <script>
+    let currentStep = 0;
+    let iconBase64Png = "";
+
     const htmlFileInput = document.getElementById("htmlFile");
     const htmlPasteInput = document.getElementById("htmlPaste");
     const iconFileInput = document.getElementById("iconFile");
     const iconPreview = document.getElementById("iconPreview");
+    const iconBox = document.getElementById("iconBox");
     const statusEl = document.getElementById("status");
 
-    let iconBase64Png = "";
+    function goStep(index) {
+      currentStep = Math.max(0, Math.min(3, index));
+      document.querySelectorAll(".page").forEach((el, i) => el.classList.toggle("active", i === currentStep));
+      document.querySelectorAll(".step-pill").forEach((el, i) => {
+        el.classList.toggle("active", i === currentStep);
+        el.classList.toggle("done", i < currentStep);
+      });
+      if (currentStep === 3) renderSummary();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderSummary() {
+      const appName = document.getElementById("appName").value.trim() || "-";
+      const pkg = document.getElementById("packageName").value.trim() || "-";
+      const vc = document.getElementById("versionCode").value.trim() || "1";
+      const vn = document.getElementById("versionName").value.trim() || "1.0.0";
+      const repo = document.getElementById("repo").value.trim() || "-";
+      const htmlLen = htmlPasteInput.value.trim().length;
+
+      document.getElementById("sumApp").textContent = appName;
+      document.getElementById("sumPkg").textContent = pkg;
+      document.getElementById("sumVer").textContent = `${vn} (${vc})`;
+      document.getElementById("sumRepo").textContent = repo;
+      document.getElementById("sumIcon").textContent = iconBase64Png ? "Custom 1024px PNG" : "Default";
+      document.getElementById("sumHtml").textContent = htmlLen ? `${htmlLen.toLocaleString()} chars` : "Missing";
+    }
 
     htmlFileInput.addEventListener("change", async () => {
       const file = htmlFileInput.files && htmlFileInput.files[0];
       if (!file) return;
       htmlPasteInput.value = await file.text();
-      setStatus(`Loaded HTML file: ${file.name}`);
+      setStatus(`Loaded HTML: ${file.name}`);
     });
 
     iconFileInput.addEventListener("change", async () => {
@@ -208,10 +368,11 @@
       try {
         iconBase64Png = await fileTo1024PngBase64(file);
         iconPreview.src = `data:image/png;base64,${iconBase64Png}`;
+        iconBox.classList.add("has-img");
         setStatus(`Icon ready (1024x1024 PNG): ${file.name}`);
       } catch (err) {
-        iconBase64Png = "";
-        setStatus(`Icon load error: ${err.message}`);
+        clearIcon();
+        setStatus(`Icon error: ${err.message}`);
       }
     });
 
@@ -219,7 +380,8 @@
       iconFileInput.value = "";
       iconBase64Png = "";
       iconPreview.removeAttribute("src");
-      setStatus("Custom icon cleared (default Capacitor icon will be used).");
+      iconBox.classList.remove("has-img");
+      setStatus("Custom icon cleared.");
     }
 
     function fileTo1024PngBase64(file) {
@@ -234,8 +396,7 @@
             const ctx = canvas.getContext("2d");
             ctx.clearRect(0, 0, 1024, 1024);
             ctx.drawImage(img, 0, 0, 1024, 1024);
-            const dataUrl = canvas.toDataURL("image/png");
-            resolve(dataUrl.split(",")[1] || "");
+            resolve(canvas.toDataURL("image/png").split(",")[1] || "");
           };
           img.onerror = () => reject(new Error("Invalid image file"));
           img.src = reader.result;
@@ -245,16 +406,12 @@
       });
     }
 
-    function setStatus(html) {
-      statusEl.innerHTML = html;
-    }
+    function setStatus(html) { statusEl.innerHTML = html; }
 
     function toBase64Utf8(str) {
       const bytes = new TextEncoder().encode(str);
       let binary = "";
-      for (let i = 0; i < bytes.length; i++) {
-        binary += String.fromCharCode(bytes[i]);
-      }
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
       return btoa(binary);
     }
 
@@ -264,29 +421,19 @@
     }
 
     async function upsertRepoFile(repo, headers, filePath, base64Content, message) {
-      const getRes = await fetch(
-        `https://api.github.com/repos/${repo}/contents/${filePath}?ref=main`,
-        { headers }
-      );
+      const getRes = await fetch(`https://api.github.com/repos/${repo}/contents/${filePath}?ref=main`, { headers });
       const existing = getRes.ok ? await getRes.json() : null;
-
-      const putRes = await fetch(
-        `https://api.github.com/repos/${repo}/contents/${filePath}`,
-        {
-          method: "PUT",
-          headers,
-          body: JSON.stringify({
-            message,
-            content: base64Content,
-            branch: "main",
-            ...(existing && existing.sha ? { sha: existing.sha } : {})
-          })
-        }
-      );
-
-      if (!putRes.ok) {
-        throw new Error(`${filePath} push failed (${putRes.status})`);
-      }
+      const putRes = await fetch(`https://api.github.com/repos/${repo}/contents/${filePath}`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({
+          message,
+          content: base64Content,
+          branch: "main",
+          ...(existing && existing.sha ? { sha: existing.sha } : {})
+        })
+      });
+      if (!putRes.ok) throw new Error(`${filePath} push failed (${putRes.status})`);
     }
 
     async function startBuild(mode) {
@@ -299,11 +446,11 @@
       const htmlContent = htmlPasteInput.value;
 
       if (!repo || !pat) {
-        setStatus("Repo aur GitHub PAT dono bharo.");
+        setStatus("Step 2 mein Repo aur GitHub PAT bharo.");
         return;
       }
       if (!htmlContent.trim()) {
-        setStatus("Pehle HTML file upload ya paste karo.");
+        setStatus("Step 3 mein HTML file upload ya paste karo.");
         return;
       }
 
@@ -316,59 +463,30 @@
 
       setButtonsDisabled(true);
       try {
-        setStatus(`1/3: <code>build-src/index.html</code> update ho raha hai...`);
-        await upsertRepoFile(
-          repo,
-          headers,
-          "build-src/index.html",
-          toBase64Utf8(htmlContent),
-          `Update build-src/index.html for ${mode.toUpperCase()} (${appName} v${versionName})`
-        );
+        setStatus("1/3: <code>build-src/index.html</code> update ho raha hai...");
+        await upsertRepoFile(repo, headers, "build-src/index.html", toBase64Utf8(htmlContent), `Update build-src/index.html for ${appName} v${versionName}`);
 
         if (iconBase64Png) {
-          setStatus(`2/3: <code>build-src/icon.png</code> update ho raha hai...`);
-          await upsertRepoFile(
-            repo,
-            headers,
-            "build-src/icon.png",
-            iconBase64Png,
-            `Update build-src/icon.png for ${appName}`
-          );
+          setStatus("2/3: <code>build-src/icon.png</code> update ho raha hai...");
+          await upsertRepoFile(repo, headers, "build-src/icon.png", iconBase64Png, `Update build-src/icon.png for ${appName}`);
         }
 
         setStatus(`3/3: <code>${workflowFile}</code> trigger ho raha hai...`);
         const inputs = mode === "aab"
-          ? {
-              app_name: appName,
-              package_name: packageName,
-              version_code: versionCode,
-              version_name: versionName
-            }
-          : {
-              app_name: appName,
-              package_name: packageName
-            };
+          ? { app_name: appName, package_name: packageName, version_code: versionCode, version_name: versionName }
+          : { app_name: appName, package_name: packageName };
 
-        const dispatchRes = await fetch(
-          `https://api.github.com/repos/${repo}/actions/workflows/${workflowFile}/dispatches`,
-          {
-            method: "POST",
-            headers,
-            body: JSON.stringify({ ref: "main", inputs })
-          }
-        );
+        const dispatchRes = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflowFile}/dispatches`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ ref: "main", inputs })
+        });
+        if (dispatchRes.status !== 204) throw new Error(`Workflow dispatch failed (${dispatchRes.status})`);
 
-        if (dispatchRes.status !== 204) {
-          throw new Error(`Workflow dispatch failed (${dispatchRes.status})`);
-        }
-
-        const artifactHint = mode === "aab"
-          ? "Green tick ke baad <code>signed-release-aab</code> ZIP download karke <code>app-release.aab</code> extract karein."
-          : "Green tick ke baad <strong>Install APK</strong> dabakar APK install karein.";
-
-        setStatus(
-          `${mode.toUpperCase()} build start ho gaya! <a href="https://github.com/${repo}/actions" target="_blank" rel="noopener">GitHub Actions kholein</a>. ${artifactHint}`
-        );
+        const hint = mode === "aab"
+          ? "Green tick ke baad <code>signed-release-aab</code> ZIP se <code>app-release.aab</code> extract karein."
+          : "Green tick ke baad <strong>Install APK</strong> dabayein.";
+        setStatus(`${mode.toUpperCase()} build started! <a href="https://github.com/${repo}/actions" target="_blank" rel="noopener">Open Actions</a>. ${hint}`);
       } catch (err) {
         setStatus(`Error: ${err.message}`);
       } finally {
@@ -378,19 +496,15 @@
 
     function installApk() {
       const url = document.getElementById("releaseUrl").value.trim();
-      if (!url) {
-        setStatus("Direct APK Release URL bharo.");
-        return;
-      }
+      if (!url) return setStatus("Direct APK Release URL bharo.");
       window.open(url, "_blank", "noopener");
     }
 
     function uninstallApp() {
       const pkg = document.getElementById("packageName").value.trim();
-      if (!pkg) {
-        setStatus("Package Name bharo.");
-        return;
-      }
+      if (!pkg) return setStatus("Package Name bharo.");
       window.location.href = `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:${pkg};end`;
     }
-  </script
+  </script>
+</body>
+</html>

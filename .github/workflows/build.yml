@@ -33,11 +33,10 @@ jobs:
           restore-keys: |
             npm-cap-apk-${{ runner.os }}-
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
 
       - name: Setup Capacitor & Sync HTML
         run: |
@@ -52,11 +51,20 @@ jobs:
           fi
           npx cap sync android --no-pod-install || npx cap sync android
 
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-cap-apk-${{ runner.os }}-v1
+          restore-keys: |
+            gradle-cap-apk-${{ runner.os }}-
+
       - name: Build Debug APK (Parallel + Cache)
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --build-cache --parallel --offline || ./gradlew assembleDebug --build-cache --parallel
+          ./gradlew assembleDebug --build-cache --parallel
 
       - name: Publish Latest APK Release
         uses: softprops/action-gh-release@v2

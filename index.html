@@ -58,7 +58,7 @@
   <div class="app">
     <div class="topbar">
       <h1>HTML to APK &amp; AAB Studio</h1>
-      <p>Step-by-step mobile build wizard (masked server config)</p>
+      <p>Step-by-step mobile build wizard (server-protected auth)</p>
       <div class="stepper">
         <button type="button" class="step-pill active" onclick="goStep(0)">1. App</button>
         <button type="button" class="step-pill" onclick="goStep(1)">2. Auth</button>
@@ -79,8 +79,10 @@
       </section>
       <section class="page">
         <h2 class="page-title">Step 2: Build Auth</h2>
-        <div class="badge-box"><strong>Build Channel:</strong> Cloud Builder (Protected)<br /><strong>Release Feed:</strong> Latest Signed Channel</div>
-        <div class="field"><label for="pat">GitHub PAT (session only)</label><input id="pat" type="password" placeholder="Enter your PAT..." autocomplete="off" /></div>
+        <div class="badge-box">
+          <strong>Build Server:</strong> Cloud Builder Connected<br />
+          <strong>Auth:</strong> Protected (No PAT required)
+        </div>
         <div class="nav"><button type="button" onclick="goStep(0)">&larr; Back</button><button type="button" class="primary" onclick="goStep(2)">Next: Assets &rarr;</button></div>
       </section>
       <section class="page">
@@ -117,17 +119,10 @@
     </div>
   </div>
   <script>
-    const STUDIO_CONFIG = {
-      repo: "mohammedwajid5858-sketch/html-to-apk-clean",
-      releaseUrl: "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-debug.apk"
-    };
-    const SESSION_PAT_KEY = "studio_session_pat";
+    const WORKER_URL = "https://htmltoapkstudio.mohammedwajid5858.workers.dev";
+    const RELEASE_URL = "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-debug.apk";
     let currentStep = 0, iconBase64Png = "";
-    const patInput = document.getElementById("pat"), htmlFileInput = document.getElementById("htmlFile"), htmlPasteInput = document.getElementById("htmlPaste"), iconFileInput = document.getElementById("iconFile"), iconPreview = document.getElementById("iconPreview"), iconBox = document.getElementById("iconBox"), statusEl = document.getElementById("status");
-    const getS = k => { try { return sessionStorage.getItem(k) || ""; } catch (_) { return ""; } };
-    const setS = (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (_) {} };
-    patInput.value = getS(SESSION_PAT_KEY);
-    patInput.addEventListener("input", () => setS(SESSION_PAT_KEY, patInput.value.trim()));
+    const htmlFileInput = document.getElementById("htmlFile"), htmlPasteInput = document.getElementById("htmlPaste"), iconFileInput = document.getElementById("iconFile"), iconPreview = document.getElementById("iconPreview"), iconBox = document.getElementById("iconBox"), statusEl = document.getElementById("status");
     function goStep(i) {
       currentStep = Math.max(0, Math.min(3, i));
       document.querySelectorAll(".page").forEach((el, idx) => el.classList.toggle("active", idx === currentStep));
@@ -156,37 +151,39 @@
     });
     function clearIcon() { iconFileInput.value = ""; iconBase64Png = ""; iconPreview.removeAttribute("src"); iconBox.classList.remove("has-img"); }
     const toB64 = s => btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(""));
-    async function upsertFile(repo, headers, path, content, message) {
-      const g = await fetch(`https://api.github.com/repos/${repo}/contents/${path}?ref=main`, { headers });
-      const ex = g.ok ? await g.json() : null;
-      const p = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, { method:"PUT", headers, body:JSON.stringify({ message, content, branch:"main", ...(ex?.sha ? { sha:ex.sha } : {}) }) });
-      if (!p.ok) throw new Error(`${path} push failed (${p.status})`);
-    }
     async function startBuild(mode) {
-      const pat = patInput.value.trim() || getS(SESSION_PAT_KEY);
       const html = htmlPasteInput.value;
-      if (!pat) { statusEl.textContent = "Step 2 mein GitHub PAT bharo."; return; }
       if (!html.trim()) { statusEl.textContent = "Step 3 mein HTML upload ya paste karo."; return; }
       const appName = document.getElementById("appName").value.trim() || "Tech Hisab Pro";
-      const pkg = document.getElementById("packageName").value.trim() || "com.techhisabpro";
-      const vc = String(document.getElementById("versionCode").value.trim() || "1");
-      const vn = document.getElementById("versionName").value.trim() || "1.0.0";
-      const wf = mode === "aab" ? "build-aab.yml" : "build.yml";
-      const headers = { Authorization:`Bearer ${pat}`, Accept:"application/vnd.github+json", "Content-Type":"application/json" };
+      const packageName = document.getElementById("packageName").value.trim() || "com.techhisabpro";
+      const versionCode = String(document.getElementById("versionCode").value.trim() || "1");
+      const versionName = document.getElementById("versionName").value.trim() || "1.0.0";
       document.getElementById("buildApkBtn").disabled = document.getElementById("buildAabBtn").disabled = true;
+      statusEl.textContent = "Build request bhej rahe hain...";
       try {
-        statusEl.textContent = "1/3: build-src/index.html update ho raha hai...";
-        await upsertFile(STUDIO_CONFIG.repo, headers, "build-src/index.html", toB64(html), `Update HTML for ${appName}`);
-        if (iconBase64Png) { statusEl.textContent = "2/3: build-src/icon.png update ho raha hai..."; await upsertFile(STUDIO_CONFIG.repo, headers, "build-src/icon.png", iconBase64Png, `Update icon for ${appName}`); }
-        statusEl.textContent = `3/3: ${wf} trigger ho raha hai...`;
-        const inputs = mode === "aab" ? { app_name:appName, package_name:pkg, version_code:vc, version_name:vn } : { app_name:appName, package_name:pkg };
-        const d = await fetch(`https://api.github.com/repos/${STUDIO_CONFIG.repo}/actions/workflows/${wf}/dispatches`, { method:"POST", headers, body:JSON.stringify({ ref:"main", inputs }) });
-        if (d.status !== 204) throw new Error(`Dispatch failed (${d.status})`);
-        statusEl.innerHTML = `${mode.toUpperCase()} build started! <a href="https://github.com/${STUDIO_CONFIG.repo}/actions" target="_blank" rel="noopener">Open Actions</a>`;
-      } catch (e) { statusEl.textContent = `Error: ${e.message}`; }
-      finally { document.getElementById("buildApkBtn").disabled = document.getElementById("buildAabBtn").disabled = false; }
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode,
+            appName,
+            packageName,
+            versionCode,
+            versionName,
+            htmlBase64: toB64(html),
+            iconBase64: iconBase64Png || ""
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `Error ${res.status}`);
+        statusEl.textContent = `${mode.toUpperCase()} build start ho gaya! GitHub Actions mein progress check karo.`;
+      } catch (e) {
+        statusEl.textContent = `Error: ${e.message}`;
+      } finally {
+        document.getElementById("buildApkBtn").disabled = document.getElementById("buildAabBtn").disabled = false;
+      }
     }
-    function installApk() { window.open(STUDIO_CONFIG.releaseUrl, "_blank", "noopener"); }
+    function installApk() { window.open(RELEASE_URL, "_blank", "noopener"); }
     function uninstallApp() { const pkg = document.getElementById("packageName").value.trim(); if (pkg) window.location.href = `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:${pkg};end`; }
   </script>
 </body>

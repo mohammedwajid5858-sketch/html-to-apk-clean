@@ -48,12 +48,6 @@ jobs:
           restore-keys: |
             npm-cap-aab-${{ runner.os }}-
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: gradle
-
       - name: Setup Capacitor & AdMob
         run: |
           npm init -y
@@ -92,6 +86,15 @@ jobs:
           PY
           mkdir -p android/app/src/main/assets
           printf '{"enabled":true,"bannerUnitId":"%s"}\n' "$BANNER_ID" > android/app/src/main/assets/admob-config.json
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-cap-aab-${{ runner.os }}-v1
+          restore-keys: |
+            gradle-cap-aab-${{ runner.os }}-
 
       - name: Build Release AAB (Parallel + Cache)
         working-directory: android

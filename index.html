@@ -51,8 +51,35 @@
       font-size: 14px;
     }
     textarea { min-height: 140px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .icon-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .icon-preview {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .icon-meta { flex: 1; }
+    .clear-link {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 12px;
+      color: #38bdf8;
+      background: none;
+      border: 0;
+      padding: 0;
+      width: auto;
+      font-weight: 500;
+      cursor: pointer;
+    }
     .btns { display: grid; gap: 10px; margin-top: 8px; }
-    button {
+    button.action-btn {
       width: 100%;
       border: 0;
       border-radius: 12px;
@@ -89,17 +116,17 @@
   <div class="wrap">
     <h1>HTML to APK &amp; AAB Studio</h1>
     <p class="sub">
-      Build APK triggers <code>build.yml</code>, Build AAB pushes HTML to <code>build-src/index.html</code> and triggers <code>build-aab.yml</code>, Install APK opens release URL, Uninstall App opens Android App Info.
+      Build APK triggers <code>build.yml</code>, Build AAB pushes HTML (and optional <code>build-src/icon.png</code>) then triggers <code>build-aab.yml</code>, Install APK opens release URL, Uninstall App opens Android App Info.
     </p>
 
     <div class="field">
       <label for="appName">App Name</label>
-      <input id="appName" type="text" value="AquaSort Pro" />
+      <input id="appName" type="text" value="Tech Hisab Pro" />
     </div>
 
     <div class="field">
       <label for="packageName">Package Name</label>
-      <input id="packageName" type="text" value="com.aquasort.pro" />
+      <input id="packageName" type="text" value="com.techhisabpro" />
     </div>
 
     <div class="grid">
@@ -129,6 +156,17 @@
     </div>
 
     <div class="field">
+      <label for="iconFile">Upload App Icon (PNG / JPG / WebP -> 1024x1024)</label>
+      <div class="icon-row">
+        <img id="iconPreview" class="icon-preview" alt="App icon preview" />
+        <div class="icon-meta">
+          <input id="iconFile" type="file" accept="image/png,image/jpeg,image/webp" />
+          <button type="button" class="clear-link" onclick="clearIcon()">Remove selected icon</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
       <label for="htmlFile">Upload HTML File</label>
       <input id="htmlFile" type="file" accept=".html,text/html" />
     </div>
@@ -139,10 +177,10 @@
     </div>
 
     <div class="btns">
-      <button id="buildApkBtn" class="btn-apk" type="button" onclick="startBuild('apk')">Build APK</button>
-      <button id="buildAabBtn" class="btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
-      <button class="btn-install" type="button" onclick="installApk()">Install APK</button>
-      <button class="btn-uninstall" type="button" onclick="uninstallApp()">Uninstall App</button>
+      <button id="buildApkBtn" class="action-btn btn-apk" type="button" onclick="startBuild('apk')">Build APK</button>
+      <button id="buildAabBtn" class="action-btn btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
+      <button class="action-btn btn-install" type="button" onclick="installApk()">Install APK</button>
+      <button class="action-btn btn-uninstall" type="button" onclick="uninstallApp()">Uninstall App</button>
     </div>
 
     <div id="status" class="status">Ready.</div>
@@ -151,14 +189,61 @@
   <script>
     const htmlFileInput = document.getElementById("htmlFile");
     const htmlPasteInput = document.getElementById("htmlPaste");
+    const iconFileInput = document.getElementById("iconFile");
+    const iconPreview = document.getElementById("iconPreview");
     const statusEl = document.getElementById("status");
+
+    let iconBase64Png = "";
 
     htmlFileInput.addEventListener("change", async () => {
       const file = htmlFileInput.files && htmlFileInput.files[0];
       if (!file) return;
       htmlPasteInput.value = await file.text();
-      setStatus(`Loaded file: ${file.name}`);
+      setStatus(`Loaded HTML file: ${file.name}`);
     });
+
+    iconFileInput.addEventListener("change", async () => {
+      const file = iconFileInput.files && iconFileInput.files[0];
+      if (!file) return;
+      try {
+        iconBase64Png = await fileTo1024PngBase64(file);
+        iconPreview.src = `data:image/png;base64,${iconBase64Png}`;
+        setStatus(`Icon ready (1024x1024 PNG): ${file.name}`);
+      } catch (err) {
+        iconBase64Png = "";
+        setStatus(`Icon load error: ${err.message}`);
+      }
+    });
+
+    function clearIcon() {
+      iconFileInput.value = "";
+      iconBase64Png = "";
+      iconPreview.removeAttribute("src");
+      setStatus("Custom icon cleared (default Capacitor icon will be used).");
+    }
+
+    function fileTo1024PngBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 1024;
+            canvas.height = 1024;
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, 1024, 1024);
+            ctx.drawImage(img, 0, 0, 1024, 1024);
+            const dataUrl = canvas.toDataURL("image/png");
+            resolve(dataUrl.split(",")[1] || "");
+          };
+          img.onerror = () => reject(new Error("Invalid image file"));
+          img.src = reader.result;
+        };
+        reader.onerror = () => reject(new Error("Failed to read file"));
+        reader.readAsDataURL(file);
+      });
+    }
 
     function setStatus(html) {
       statusEl.innerHTML = html;
@@ -178,11 +263,37 @@
       document.getElementById("buildAabBtn").disabled = disabled;
     }
 
+    async function upsertRepoFile(repo, headers, filePath, base64Content, message) {
+      const getRes = await fetch(
+        `https://api.github.com/repos/${repo}/contents/${filePath}?ref=main`,
+        { headers }
+      );
+      const existing = getRes.ok ? await getRes.json() : null;
+
+      const putRes = await fetch(
+        `https://api.github.com/repos/${repo}/contents/${filePath}`,
+        {
+          method: "PUT",
+          headers,
+          body: JSON.stringify({
+            message,
+            content: base64Content,
+            branch: "main",
+            ...(existing && existing.sha ? { sha: existing.sha } : {})
+          })
+        }
+      );
+
+      if (!putRes.ok) {
+        throw new Error(`${filePath} push failed (${putRes.status})`);
+      }
+    }
+
     async function startBuild(mode) {
       const repo = document.getElementById("repo").value.trim();
       const pat = document.getElementById("pat").value.trim();
-      const appName = document.getElementById("appName").value.trim() || "AquaSort Pro";
-      const packageName = document.getElementById("packageName").value.trim() || "com.aquasort.pro";
+      const appName = document.getElementById("appName").value.trim() || "Tech Hisab Pro";
+      const packageName = document.getElementById("packageName").value.trim() || "com.techhisabpro";
       const versionCode = String(document.getElementById("versionCode").value.trim() || "1");
       const versionName = document.getElementById("versionName").value.trim() || "1.0.0";
       const htmlContent = htmlPasteInput.value;
@@ -205,32 +316,27 @@
 
       setButtonsDisabled(true);
       try {
-        setStatus(`1/2: <code>build-src/index.html</code> update ho raha hai...`);
-        const getRes = await fetch(
-          `https://api.github.com/repos/${repo}/contents/build-src/index.html?ref=main`,
-          { headers }
+        setStatus(`1/3: <code>build-src/index.html</code> update ho raha hai...`);
+        await upsertRepoFile(
+          repo,
+          headers,
+          "build-src/index.html",
+          toBase64Utf8(htmlContent),
+          `Update build-src/index.html for ${mode.toUpperCase()} (${appName} v${versionName})`
         );
-        const existing = getRes.ok ? await getRes.json() : null;
 
-        const putRes = await fetch(
-          `https://api.github.com/repos/${repo}/contents/build-src/index.html`,
-          {
-            method: "PUT",
+        if (iconBase64Png) {
+          setStatus(`2/3: <code>build-src/icon.png</code> update ho raha hai...`);
+          await upsertRepoFile(
+            repo,
             headers,
-            body: JSON.stringify({
-              message: `Update build-src/index.html for ${mode.toUpperCase()} (${appName} v${versionName})`,
-              content: toBase64Utf8(htmlContent),
-              branch: "main",
-              ...(existing && existing.sha ? { sha: existing.sha } : {})
-            })
-          }
-        );
-
-        if (!putRes.ok) {
-          throw new Error(`HTML push failed (${putRes.status})`);
+            "build-src/icon.png",
+            iconBase64Png,
+            `Update build-src/icon.png for ${appName}`
+          );
         }
 
-        setStatus(`2/2: <code>${workflowFile}</code> trigger ho raha hai...`);
+        setStatus(`3/3: <code>${workflowFile}</code> trigger ho raha hai...`);
         const inputs = mode === "aab"
           ? {
               app_name: appName,
@@ -287,6 +393,4 @@
       }
       window.location.href = `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:${pkg};end`;
     }
-  </script>
-</body>
-</html>
+  </script

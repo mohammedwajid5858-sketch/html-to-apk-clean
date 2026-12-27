@@ -40,7 +40,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-cap-aab-${{ runner.os }}-v1
+          restore-keys: |
+            npm-cap-aab-${{ runner.os }}-
 
       - uses: actions/setup-java@v4
         with:
@@ -51,7 +57,7 @@ jobs:
       - name: Setup Capacitor & AdMob
         run: |
           npm init -y
-          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android @capacitor/community-admob
+          npm install --no-audit --no-fund --cache ~/.npm @capacitor/core @capacitor/cli @capacitor/android @capacitor/community-admob
           npx cap init "${{ inputs.app_name }}" "${{ inputs.package_name }}" --web-dir=build-src
           npx cap add android
           if [ -f build-src/icon.png ]; then

@@ -69,21 +69,21 @@ jobs:
           BANNER_ID: ${{ inputs.banner_unit_id }}
         run: |
           python3 - <<'PY'
-import os, xml.etree.ElementTree as ET
-path = os.environ["MANIFEST"]
-app_id = os.environ["APP_ID"]
-ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
-tree = ET.parse(path)
-root = tree.getroot()
-app = root.find("application")
-ns = "{http://schemas.android.com/apk/res/android}"
-meta = app.find(f"./meta-data[@{ns}name='com.google.android.gms.ads.APPLICATION_ID']")
-if meta is None:
-    meta = ET.SubElement(app, "meta-data")
-    meta.set(f"{ns}name", "com.google.android.gms.ads.APPLICATION_ID")
-meta.set(f"{ns}value", app_id)
-tree.write(path, encoding="utf-8", xml_declaration=True)
-PY
+          import os, xml.etree.ElementTree as ET
+          path = os.environ["MANIFEST"]
+          app_id = os.environ["APP_ID"]
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          app = root.find("application")
+          ns = "{http://schemas.android.com/apk/res/android}"
+          meta = app.find(f"./meta-data[@{ns}name='com.google.android.gms.ads.APPLICATION_ID']")
+          if meta is None:
+              meta = ET.SubElement(app, "meta-data")
+              meta.set(f"{ns}name", "com.google.android.gms.ads.APPLICATION_ID")
+          meta.set(f"{ns}value", app_id)
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
           mkdir -p android/app/src/main/assets
           printf '{"enabled":true,"bannerUnitId":"%s"}\n' "$BANNER_ID" > android/app/src/main/assets/admob-config.json
 

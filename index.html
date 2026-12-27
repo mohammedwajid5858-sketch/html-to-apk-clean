@@ -1,217 +1,292 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HTML to APK Studio (Clean v1)</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML to APK &amp; AAB Studio</title>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
+      --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --border: #334155;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --aab: #7c3aed;
+      --aab-hover: #6d28d9;
+      --install: #16a34a;
+      --install-hover: #15803d;
+      --warn: #d97706;
+      --warn-hover: #b45309;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
-    .wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
-    h1 { margin: 0 0 6px; font-size: 20px; }
-    p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
     input, textarea {
-      width: 100%; padding: 10px 12px; border-radius: 8px;
-      border: 1px solid var(--border); background: #0b1220; color: var(--text);
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
     }
-    textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    textarea { min-height: 140px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .btns { display: grid; gap: 10px; margin-top: 8px; }
     button {
-      padding: 11px 10px; border: 0; border-radius: 8px;
-      cursor: pointer; font-size: 13px; font-weight: 600; color: #0b1220;
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 16px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .btn-build { background: var(--accent); }
-    .btn-install { background: var(--ok); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-apk { background: var(--primary); }
+    .btn-apk:hover { background: var(--primary-hover); }
+    .btn-aab { background: var(--aab); }
+    .btn-aab:hover { background: var(--aab-hover); }
+    .btn-install { background: var(--install); }
+    .btn-install:hover { background: var(--install-hover); }
     .btn-uninstall { background: var(--warn); }
+    .btn-uninstall:hover { background: var(--warn-hover); }
     .status {
-      margin-top: 12px; padding: 10px 12px; border-radius: 8px;
-      background: #0b1220; border: 1px solid var(--border);
-      white-space: pre-wrap; word-break: break-word; font-size: 12px;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
     }
-    @media (max-width: 540px) {
-      .row { grid-template-columns: 1fr; }
-      .actions { grid-template-columns: 1fr; }
-    }
+    a { color: #38bdf8; }
+    @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="card">
-      <h1>HTML to APK Studio</h1>
-      <p>Step 2: Clean UI — Build triggers GitHub Actions, Install opens direct APK, Uninstall opens Android App Info.</p>
+    <h1>HTML to APK &amp; AAB Studio</h1>
+    <p class="sub">
+      Build APK triggers <code>build.yml</code>, Build AAB pushes HTML to <code>build-src/index.html</code> and triggers <code>build-aab.yml</code>, Install APK opens release URL, Uninstall App opens Android App Info.
+    </p>
 
-      <div class="row">
-        <div>
-          <label for="appName">App Name</label>
-          <input id="appName" value="My Web App" />
-        </div>
-        <div>
-          <label for="pkgName">Package Name</label>
-          <input id="pkgName" value="com.example.myapp" />
-        </div>
+    <div class="field">
+      <label for="appName">App Name</label>
+      <input id="appName" type="text" value="AquaSort Pro" />
+    </div>
+
+    <div class="field">
+      <label for="packageName">Package Name</label>
+      <input id="packageName" type="text" value="com.aquasort.pro" />
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="versionCode">Version Code</label>
+        <input id="versionCode" type="number" min="1" value="2" />
       </div>
-
-      <div class="row">
-        <div>
-          <label for="repoFull">GitHub Owner / Repo (owner/repo)</label>
-          <input id="repoFull" placeholder="username/html-to-apk-clean" value="mohammedwajid5858-sketch/html-to-apk-clean" />
-        </div>
-        <div>
-          <label for="apkUrl">Direct APK Release URL</label>
-          <input id="apkUrl" placeholder="https://github.com/.../app-debug.apk" />
-        </div>
+      <div class="field">
+        <label for="versionName">Version Name</label>
+        <input id="versionName" type="text" value="1.0.1" />
       </div>
+    </div>
 
-      <label for="ghToken">GitHub PAT (repo + workflow, session only)</label>
-      <input id="ghToken" type="password" placeholder="ghp_..." />
+    <div class="field">
+      <label for="repo">GitHub Owner / Repo (owner/repo)</label>
+      <input id="repo" type="text" value="mohammedwajid5858-sketch/html-to-apk-clean" />
+    </div>
 
+    <div class="field">
+      <label for="releaseUrl">Direct APK Release URL</label>
+      <input id="releaseUrl" type="text" value="https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-debug.apk" />
+    </div>
+
+    <div class="field">
+      <label for="pat">GitHub PAT (repo + workflow, session only)</label>
+      <input id="pat" type="password" placeholder="ghp_..." autocomplete="off" />
+    </div>
+
+    <div class="field">
       <label for="htmlFile">Upload HTML File</label>
       <input id="htmlFile" type="file" accept=".html,text/html" />
-
-      <label for="htmlCode">Or Paste HTML</label>
-      <textarea id="htmlCode"><!doctype html><html><body><h1>Hello APK</h1></body></html></textarea>
-
-      <div class="actions">
-        <button class="btn-build" id="buildBtn" type="button">Build APK</button>
-        <button class="btn-install" id="installBtn" type="button">Install APK</button>
-        <button class="btn-uninstall" id="uninstallBtn" type="button">Uninstall App</button>
-      </div>
-
-      <div class="status" id="status">Ready.</div>
     </div>
+
+    <div class="field">
+      <label for="htmlPaste">Or Paste HTML</label>
+      <textarea id="htmlPaste" placeholder="Paste full HTML code here..."></textarea>
+    </div>
+
+    <div class="btns">
+      <button id="buildApkBtn" class="btn-apk" type="button" onclick="startBuild('apk')">Build APK</button>
+      <button id="buildAabBtn" class="btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
+      <button class="btn-install" type="button" onclick="installApk()">Install APK</button>
+      <button class="btn-uninstall" type="button" onclick="uninstallApp()">Uninstall App</button>
+    </div>
+
+    <div id="status" class="status">Ready.</div>
   </div>
 
   <script>
+    const htmlFileInput = document.getElementById("htmlFile");
+    const htmlPasteInput = document.getElementById("htmlPaste");
     const statusEl = document.getElementById("status");
-    const log = (msg) => { statusEl.textContent = msg; };
 
-    document.getElementById("htmlFile").addEventListener("change", async (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      document.getElementById("htmlCode").value = await f.text();
-      log("Loaded file: " + f.name);
+    htmlFileInput.addEventListener("change", async () => {
+      const file = htmlFileInput.files && htmlFileInput.files[0];
+      if (!file) return;
+      htmlPasteInput.value = await file.text();
+      setStatus(`Loaded file: ${file.name}`);
     });
+
+    function setStatus(html) {
+      statusEl.innerHTML = html;
+    }
 
     function toBase64Utf8(str) {
       const bytes = new TextEncoder().encode(str);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
     }
 
-    async function resolveApkUrl(ownerRepo, manualUrl) {
-      if (manualUrl && manualUrl.trim()) return manualUrl.trim();
-      const res = await fetch(`https://api.github.com/repos/${ownerRepo}/releases/latest`);
-      if (!res.ok) throw new Error("Latest release nahi mila");
-      const data = await res.json();
-      const apkAsset = (data.assets || []).find((a) => a.name.endsWith(".apk"));
-      if (!apkAsset) throw new Error("Release mein APK file nahi mili");
-      return apkAsset.browser_download_url;
+    function setButtonsDisabled(disabled) {
+      document.getElementById("buildApkBtn").disabled = disabled;
+      document.getElementById("buildAabBtn").disabled = disabled;
     }
 
-    document.getElementById("buildBtn").addEventListener("click", async () => {
-      const repoFull = document.getElementById("repoFull").value.trim();
-      const token = document.getElementById("ghToken").value.trim();
-      const appName = document.getElementById("appName").value.trim() || "My Web App";
-      const pkgName = document.getElementById("pkgName").value.trim() || "com.example.myapp";
-      const htmlCode = document.getElementById("htmlCode").value;
+    async function startBuild(mode) {
+      const repo = document.getElementById("repo").value.trim();
+      const pat = document.getElementById("pat").value.trim();
+      const appName = document.getElementById("appName").value.trim() || "AquaSort Pro";
+      const packageName = document.getElementById("packageName").value.trim() || "com.aquasort.pro";
+      const versionCode = String(document.getElementById("versionCode").value.trim() || "1");
+      const versionName = document.getElementById("versionName").value.trim() || "1.0.0";
+      const htmlContent = htmlPasteInput.value;
 
-      if (!repoFull.includes("/") || !token) {
-        return log("Error: owner/repo aur GitHub PAT dono daalo.");
+      if (!repo || !pat) {
+        setStatus("Repo aur GitHub PAT dono bharo.");
+        return;
+      }
+      if (!htmlContent.trim()) {
+        setStatus("Pehle HTML file upload ya paste karo.");
+        return;
       }
 
-      log("Uploading build-src/index.html...");
-      const filePath = "build-src/index.html";
-      const apiBase = `https://api.github.com/repos/${repoFull}`;
+      const workflowFile = mode === "aab" ? "build-aab.yml" : "build.yml";
       const headers = {
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${pat}`,
         Accept: "application/vnd.github+json",
         "Content-Type": "application/json"
       };
 
-      let sha;
-      const getRes = await fetch(`${apiBase}/contents/${filePath}`, { headers });
-      if (getRes.ok) {
-        const data = await getRes.json();
-        sha = data.sha;
-      }
-
-      const putRes = await fetch(`${apiBase}/contents/${filePath}`, {
-        method: "PUT",
-        headers,
-        body: JSON.stringify({
-          message: "Update build-src/index.html",
-          content: toBase64Utf8(htmlCode),
-          ...(sha ? { sha } : {})
-        })
-      });
-
-      if (!putRes.ok) {
-        const errText = await putRes.text();
-        return log(`Upload failed (${putRes.status}): ${errText}`);
-      }
-
-      log("Triggering workflow build.yml...");
-      const dispatchRes = await fetch(`${apiBase}/actions/workflows/build.yml/dispatches`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          ref: "main",
-          inputs: { app_name: appName, package_name: pkgName }
-        })
-      });
-
-      if (!dispatchRes.ok) {
-        const errText = await dispatchRes.text();
-        return log(`Dispatch failed (${dispatchRes.status}): ${errText}`);
-      }
-
-      log("Build started! GitHub Actions tab mein APK banne ke baad Install APK use karein.");
-    });
-
-    document.getElementById("installBtn").addEventListener("click", async () => {
-      const repoFull = document.getElementById("repoFull").value.trim();
-      const apkUrlInput = document.getElementById("apkUrl");
-      const manualUrl = apkUrlInput.value.trim();
-
-      if (!manualUrl && !repoFull.includes("/")) {
-        return log("Error: Direct APK Release URL ya valid owner/repo daalo.");
-      }
-
+      setButtonsDisabled(true);
       try {
-        log("Fetching latest APK release...");
-        const apkUrl = await resolveApkUrl(repoFull, manualUrl);
-        apkUrlInput.value = apkUrl;
-        window.location.href = apkUrl;
-        log("Opening APK download/installer...");
-      } catch (err) {
-        log(`Error: ${err.message}`);
-      }
-    });
+        setStatus(`1/2: <code>build-src/index.html</code> update ho raha hai...`);
+        const getRes = await fetch(
+          `https://api.github.com/repos/${repo}/contents/build-src/index.html?ref=main`,
+          { headers }
+        );
+        const existing = getRes.ok ? await getRes.json() : null;
 
-    document.getElementById("uninstallBtn").addEventListener("click", () => {
-      const pkg = document.getElementById("pkgName").value.trim();
-      if (!pkg) return log("Error: Package Name daalo.");
-      const isAndroid = /Android/i.test(navigator.userAgent);
-      if (!isAndroid) {
-        return log("Uninstall intent sirf Android phone par kaam karta hai.");
+        const putRes = await fetch(
+          `https://api.github.com/repos/${repo}/contents/build-src/index.html`,
+          {
+            method: "PUT",
+            headers,
+            body: JSON.stringify({
+              message: `Update build-src/index.html for ${mode.toUpperCase()} (${appName} v${versionName})`,
+              content: toBase64Utf8(htmlContent),
+              branch: "main",
+              ...(existing && existing.sha ? { sha: existing.sha } : {})
+            })
+          }
+        );
+
+        if (!putRes.ok) {
+          throw new Error(`HTML push failed (${putRes.status})`);
+        }
+
+        setStatus(`2/2: <code>${workflowFile}</code> trigger ho raha hai...`);
+        const inputs = mode === "aab"
+          ? {
+              app_name: appName,
+              package_name: packageName,
+              version_code: versionCode,
+              version_name: versionName
+            }
+          : {
+              app_name: appName,
+              package_name: packageName
+            };
+
+        const dispatchRes = await fetch(
+          `https://api.github.com/repos/${repo}/actions/workflows/${workflowFile}/dispatches`,
+          {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ ref: "main", inputs })
+          }
+        );
+
+        if (dispatchRes.status !== 204) {
+          throw new Error(`Workflow dispatch failed (${dispatchRes.status})`);
+        }
+
+        const artifactHint = mode === "aab"
+          ? "Green tick ke baad <code>signed-release-aab</code> ZIP download karke <code>app-release.aab</code> extract karein."
+          : "Green tick ke baad <strong>Install APK</strong> dabakar APK install karein.";
+
+        setStatus(
+          `${mode.toUpperCase()} build start ho gaya! <a href="https://github.com/${repo}/actions" target="_blank" rel="noopener">GitHub Actions kholein</a>. ${artifactHint}`
+        );
+      } catch (err) {
+        setStatus(`Error: ${err.message}`);
+      } finally {
+        setButtonsDisabled(false);
+      }
+    }
+
+    function installApk() {
+      const url = document.getElementById("releaseUrl").value.trim();
+      if (!url) {
+        setStatus("Direct APK Release URL bharo.");
+        return;
+      }
+      window.open(url, "_blank", "noopener");
+    }
+
+    function uninstallApp() {
+      const pkg = document.getElementById("packageName").value.trim();
+      if (!pkg) {
+        setStatus("Package Name bharo.");
+        return;
       }
       window.location.href = `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:${pkg};end`;
-      log(`Opening App Info / Uninstall for ${pkg}...`);
-    });
+    }
   </script>
 </body>
 </html>

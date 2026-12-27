@@ -33,11 +33,6 @@ jobs:
           restore-keys: |
             npm-cap-apk-${{ runner.os }}-
 
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-
       - name: Setup Capacitor & Sync HTML
         run: |
           npm init -y

@@ -81,6 +81,19 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      margin: 0;
+    }
+    .toggle input { width: auto; transform: scale(1.15); }
+    .ads-box { display: none; margin-top: 12px; }
+    .ads-box.open { display: block; }
     .btn {
       width: 100%;
       border: 0;
@@ -153,6 +166,19 @@
           <div class="field" style="flex:1;"><label>Version Name</label><input id="versionName" value="1.0.1" /></div>
         </div>
       </div>
+
+      <div class="card">
+        <label class="toggle">
+          <input id="adsEnabled" type="checkbox" />
+          <span>Enable Google AdMob (Ads)</span>
+        </label>
+        <div id="adsBox" class="ads-box">
+          <div class="field"><label>AdMob App ID</label><input id="admobAppId" value="ca-app-pub-3940256099942544~3347511713" /></div>
+          <div class="field"><label>Banner Unit ID</label><input id="bannerUnitId" value="ca-app-pub-3940256099942544/6300978111" /></div>
+          <div class="field"><label>Interstitial Unit ID (Optional)</label><input id="interstitialUnitId" placeholder="ca-app-pub-..." /></div>
+          <div class="field" style="margin-bottom:0;"><label>Rewarded Unit ID (Optional)</label><input id="rewardedUnitId" placeholder="ca-app-pub-..." /></div>
+        </div>
+      </div>
     </section>
 
     <section class="screen" data-screen="1">
@@ -207,6 +233,10 @@
       function go(idx) {
         document.querySelectorAll(".screen").forEach((s, i) => s.classList.toggle("active", i === idx));
         document.querySelectorAll(".nav-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+      }
+
+      function toggleAds() {
+        $("adsBox").classList.toggle("open", $("adsEnabled").checked);
       }
 
       function setBtn(mode, s) {
@@ -275,6 +305,11 @@
               packageName: $("packageName").value.trim() || "com.techhisabpro",
               versionCode: String($("versionCode").value || "1"),
               versionName: $("versionName").value.trim() || "1.0.0",
+              adsEnabled: Boolean($("adsEnabled").checked),
+              admobAppId: ($("admobAppId").value || "").trim(),
+              bannerUnitId: ($("bannerUnitId").value || "").trim(),
+              interstitialUnitId: ($("interstitialUnitId").value || "").trim(),
+              rewardedUnitId: ($("rewardedUnitId").value || "").trim(),
               htmlBase64: toB64(html),
               iconBase64: iconB64
             })
@@ -288,6 +323,8 @@
           setStatus("Error: " + e.message);
         }
       }
+
+      $("adsEnabled").addEventListener("change", toggleAds);
 
       document.addEventListener("click", (e) => {
         const nav = e.target.closest("[data-go]");

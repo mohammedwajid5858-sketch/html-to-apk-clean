@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HTML to APK &amp; AAB Studio</title>
   <style>
-    :root { --bg:#0b1220; --card:#131c31; --surface:#0b1220; --border:#263454; --text:#f8fafc; --muted:#94a3b8; --primary:#0284c7; --aab:#7c3aed; --install:#16a34a; --warn:#d97706; --ghost:#1e293b; }
+    :root { --bg:#0b1220; --card:#131c31; --surface:#0b1220; --border:#263454; --text:#f8fafc; --muted:#94a3b8; --primary:#0284c7; --aab:#7c3aed; --install:#16a34a; --warn:#d97706; --ghost:#1e293b; --ok:#22c55e; --err:#ef4444; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
     body { margin:0; font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:14px; }
     .app { max-width:620px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:20px; overflow:hidden; }
@@ -20,7 +20,6 @@
     .page { display:none; }
     .page.active { display:block; }
     .page-title { margin:0 0 4px; font-size:17px; }
-    .page-sub { margin:0 0 14px; font-size:12.5px; color:var(--muted); }
     .presets { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
     .preset-btn { border:1px solid var(--border); background:var(--ghost); color:#e2e8f0; border-radius:999px; padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer; }
     .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -29,6 +28,11 @@
     input, textarea { width:100%; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:12px; padding:12px; font-size:14px; }
     textarea { min-height:150px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; }
     .badge-box { padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--surface); font-size:13px; color:#cbd5e1; margin-bottom:14px; line-height:1.5; }
+    .ads-box { padding:14px; border-radius:14px; border:1px solid var(--border); background:var(--surface); margin-bottom:14px; }
+    .ads-toggle { display:flex; align-items:center; gap:10px; margin:0; font-size:13.5px; font-weight:600; color:var(--text); cursor:pointer; }
+    .ads-toggle input { width:auto; transform:scale(1.15); }
+    .ads-fields { margin-top:12px; display:none; }
+    .ads-fields.open { display:block; }
     .icon-row { display:flex; align-items:center; gap:12px; }
     .icon-box { width:66px; height:66px; border-radius:16px; border:1px solid var(--border); background:var(--surface); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; font-size:10.5px; color:var(--muted); text-align:center; padding:4px; }
     .icon-box img { width:100%; height:100%; object-fit:cover; display:none; }
@@ -53,6 +57,15 @@
     .btn-uninstall { background:var(--warn); }
     .btn-actions { background:var(--ghost); border:1px solid var(--border) !important; }
     .status { margin-top:14px; padding:12px; border-radius:12px; background:var(--surface); border:1px solid var(--border); font-size:13px; line-height:1.5; word-break:break-word; }
+    .live-card { margin-top:10px; padding:14px; border-radius:14px; background:var(--surface); border:1px solid var(--border); font-size:12.5px; }
+    .live-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+    .pill { padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; text-transform:uppercase; background:rgba(56,189,248,.16); color:#7dd3fc; }
+    .pill.ok { background:rgba(34,197,94,.18); color:#86efac; }
+    .pill.err { background:rgba(239,68,68,.18); color:#fca5a5; }
+    .bar { width:100%; height:7px; border-radius:999px; background:#1e293b; overflow:hidden; margin:8px 0; }
+    .bar > div { height:100%; width:0%; background:var(--primary); transition:width .4s ease; }
+    .bar.done > div { width:100%; background:var(--ok); }
+    .bar.err > div { width:100%; background:var(--err); }
     a { color:#38bdf8; }
     @media (max-width:520px) { .grid { grid-template-columns:1fr; } }
   </style>
@@ -84,6 +97,7 @@
         </div>
         <div class="nav"><button type="button" class="primary" onclick="goStep(1)">Next: Auth &rarr;</button></div>
       </section>
+
       <section class="page">
         <h2 class="page-title">Step 2: Build Auth</h2>
         <div class="badge-box">
@@ -92,6 +106,7 @@
         </div>
         <div class="nav"><button type="button" onclick="goStep(0)">&larr; Back</button><button type="button" class="primary" onclick="goStep(2)">Next: Assets &rarr;</button></div>
       </section>
+
       <section class="page">
         <h2 class="page-title">Step 3: Icon &amp; HTML</h2>
         <div class="field">
@@ -105,15 +120,32 @@
         <div class="field"><label for="htmlPaste">Or Paste HTML</label><textarea id="htmlPaste" placeholder="Paste full HTML code here..."></textarea></div>
         <div class="nav"><button type="button" onclick="goStep(1)">&larr; Back</button><button type="button" class="primary" onclick="goStep(3)">Next: Build &rarr;</button></div>
       </section>
+
       <section class="page">
         <h2 class="page-title">Step 4: Build &amp; Manage</h2>
+
+        <div class="ads-box">
+          <label class="ads-toggle">
+            <input id="adsEnabled" type="checkbox" onchange="toggleAds()" />
+            <span>Enable Google AdMob Ads</span>
+          </label>
+          <div id="adsFields" class="ads-fields">
+            <div class="field"><label for="admobAppId">AdMob App ID</label><input id="admobAppId" placeholder="ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy" value="ca-app-pub-3940256099942544~3347511713" /></div>
+            <div class="field"><label for="bannerUnitId">Banner Ad Unit ID</label><input id="bannerUnitId" placeholder="ca-app-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy" value="ca-app-pub-3940256099942544/6300978111" /></div>
+            <div class="field"><label for="interstitialUnitId">Interstitial Ad Unit ID (Optional)</label><input id="interstitialUnitId" placeholder="ca-app-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy" /></div>
+            <div class="field" style="margin-bottom:0;"><label for="rewardedUnitId">Rewarded Ad Unit ID (Optional)</label><input id="rewardedUnitId" placeholder="ca-app-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy" /></div>
+          </div>
+        </div>
+
         <div class="summary">
           <div class="summary-row"><span>App</span><span id="sumApp">-</span></div>
           <div class="summary-row"><span>Package</span><span id="sumPkg">-</span></div>
           <div class="summary-row"><span>Version</span><span id="sumVer">-</span></div>
           <div class="summary-row"><span>Icon</span><span id="sumIcon">Default</span></div>
           <div class="summary-row"><span>HTML</span><span id="sumHtml">Missing</span></div>
+          <div class="summary-row"><span>AdMob Ads</span><span id="sumAds">Off</span></div>
         </div>
+
         <div class="btns">
           <button id="buildApkBtn" class="action-btn btn-apk" type="button" onclick="startBuild('apk')">Build APK</button>
           <button id="buildAabBtn" class="action-btn btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
@@ -123,15 +155,40 @@
         </div>
         <div class="nav"><button type="button" onclick="goStep(2)">&larr; Back</button></div>
       </section>
+
       <div id="status" class="status">Ready.</div>
+      <div id="liveCard" class="live-card">
+        <div class="live-head">
+          <strong>GitHub Actions Live</strong>
+          <span id="livePill" class="pill">Idle</span>
+        </div>
+        <div id="liveBar" class="bar"><div></div></div>
+        <div id="liveMeta" style="color:var(--muted);">Build start hone ke baad live status yahan chalega.</div>
+      </div>
     </div>
   </div>
+
   <script>
     const WORKER_URL = "https://htmltoapkstudio.mohammedwajid5858.workers.dev";
     const RELEASE_URL = "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-debug.apk";
     const ACTIONS_URL = "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/actions";
-    let currentStep = 0, iconBase64Png = "";
-    const htmlFileInput = document.getElementById("htmlFile"), htmlPasteInput = document.getElementById("htmlPaste"), iconFileInput = document.getElementById("iconFile"), iconPreview = document.getElementById("iconPreview"), iconBox = document.getElementById("iconBox"), statusEl = document.getElementById("status");
+    let currentStep = 0, iconBase64Png = "", pollTimer = null, elapsedTimer = null, startedAt = 0;
+
+    const htmlFileInput = document.getElementById("htmlFile");
+    const htmlPasteInput = document.getElementById("htmlPaste");
+    const iconFileInput = document.getElementById("iconFile");
+    const iconPreview = document.getElementById("iconPreview");
+    const iconBox = document.getElementById("iconBox");
+    const statusEl = document.getElementById("status");
+    const livePill = document.getElementById("livePill");
+    const liveBar = document.getElementById("liveBar");
+    const liveMeta = document.getElementById("liveMeta");
+
+    function toggleAds() {
+      const on = document.getElementById("adsEnabled").checked;
+      document.getElementById("adsFields").classList.toggle("open", on);
+      document.getElementById("sumAds").textContent = on ? "Enabled" : "Off";
+    }
 
     function applyPreset(key) {
       if (key === "aquasort") {
@@ -159,6 +216,7 @@
         document.getElementById("sumIcon").textContent = iconBase64Png ? "Custom 1024px PNG" : "Default";
         const n = htmlPasteInput.value.trim().length;
         document.getElementById("sumHtml").textContent = n ? `${n.toLocaleString()} chars` : "Missing";
+        document.getElementById("sumAds").textContent = document.getElementById("adsEnabled").checked ? "Enabled" : "Off";
       }
     }
 
@@ -178,6 +236,49 @@
     function clearIcon() { iconFileInput.value = ""; iconBase64Png = ""; iconPreview.removeAttribute("src"); iconBox.classList.remove("has-img"); }
     const toB64 = s => btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(""));
 
+    function stopTimers() { clearInterval(pollTimer); clearInterval(elapsedTimer); pollTimer = elapsedTimer = null; }
+
+    function startLivePolling(mode) {
+      stopTimers();
+      startedAt = Date.now();
+      liveBar.className = "bar";
+      livePill.className = "pill";
+      livePill.textContent = "QUEUED";
+
+      const tick = async () => {
+        const sec = Math.floor((Date.now() - startedAt) / 1000);
+        try {
+          const r = await fetch(`${WORKER_URL}/status?mode=${encodeURIComponent(mode)}`);
+          const d = await r.json();
+          const run = d?.run;
+          if (!run) { liveMeta.textContent = `Waiting for run... (${sec}s)`; return; }
+          if (run.status === "completed") {
+            stopTimers();
+            const ok = run.conclusion === "success";
+            livePill.className = `pill ${ok ? "ok" : "err"}`;
+            livePill.textContent = ok ? "SUCCESS" : (run.conclusion || "FAILED").toUpperCase();
+            liveBar.className = `bar ${ok ? "done" : "err"}`;
+            liveMeta.innerHTML = `Run #${run.id} finished in ${sec}s · <a href="${run.html_url}" target="_blank" rel="noopener">View Logs</a>`;
+          } else {
+            const pct = Math.min(90, 15 + Math.floor(sec / 2));
+            liveBar.firstElementChild.style.width = `${pct}%`;
+            livePill.textContent = run.status.replace("_", " ").toUpperCase();
+            liveMeta.innerHTML = `Run #${run.id} (${mode.toUpperCase()}) · ${sec}s · <a href="${run.html_url}" target="_blank" rel="noopener">Live Log</a>`;
+          }
+        } catch {
+          liveMeta.textContent = `Polling... (${sec}s)`;
+        }
+      };
+      tick();
+      pollTimer = setInterval(tick, 8000);
+      elapsedTimer = setInterval(() => {
+        if (livePill.textContent !== "SUCCESS" && !livePill.textContent.includes("FAIL")) {
+          const sec = Math.floor((Date.now() - startedAt) / 1000);
+          liveBar.firstElementChild.style.width = `${Math.min(90, 15 + Math.floor(sec / 2))}%`;
+        }
+      }, 1000);
+    }
+
     async function startBuild(mode) {
       const html = htmlPasteInput.value;
       if (!html.trim()) { statusEl.textContent = "Step 3 mein HTML upload ya paste karo."; return; }
@@ -185,6 +286,12 @@
       const packageName = document.getElementById("packageName").value.trim() || "com.techhisabpro";
       const versionCode = String(document.getElementById("versionCode").value.trim() || "1");
       const versionName = document.getElementById("versionName").value.trim() || "1.0.0";
+      const adsEnabled = document.getElementById("adsEnabled").checked;
+      const admobAppId = document.getElementById("admobAppId").value.trim();
+      const bannerUnitId = document.getElementById("bannerUnitId").value.trim();
+      const interstitialUnitId = document.getElementById("interstitialUnitId").value.trim();
+      const rewardedUnitId = document.getElementById("rewardedUnitId").value.trim();
+
       document.getElementById("buildApkBtn").disabled = document.getElementById("buildAabBtn").disabled = true;
       statusEl.textContent = "Build request bhej rahe hain...";
       try {
@@ -192,25 +299,21 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            mode,
-            appName,
-            packageName,
-            versionCode,
-            versionName,
-            htmlBase64: toB64(html),
-            iconBase64: iconBase64Png || ""
+            mode, appName, packageName, versionCode, versionName,
+            adsEnabled, admobAppId, bannerUnitId, interstitialUnitId, rewardedUnitId,
+            htmlBase64: toB64(html), iconBase64: iconBase64Png || ""
           })
         });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || `Error ${res.status}`);
         statusEl.innerHTML = `${mode.toUpperCase()} build start ho gaya! <a href="${data.actionsUrl || ACTIONS_URL}" target="_blank" rel="noopener">GitHub Actions</a> mein progress dekho.`;
+        startLivePolling(mode);
       } catch (e) {
         statusEl.textContent = `Error: ${e.message}`;
       } finally {
         document.getElementById("buildApkBtn").disabled = document.getElementById("buildAabBtn").disabled = false;
       }
     }
-
     function installApk() { window.open(RELEASE_URL, "_blank", "noopener"); }
     function openActions() { window.open(ACTIONS_URL, "_blank", "noopener"); }
     function uninstallApp() {

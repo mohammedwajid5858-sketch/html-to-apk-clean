@@ -128,10 +128,7 @@
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-apk { background: linear-gradient(135deg, #0284c7, var(--sky)); }
     .btn-aab { background: linear-gradient(135deg, #6d28d9, var(--violet)); }
-    .dl-slot {
-      display: none;
-      margin-top: 8px;
-    }
+    .dl-slot { display: none; margin-top: 8px; }
     .dl-slot.show { display: block; }
     .btn-dl {
       width: 100%; border: 0; border-radius: 12px; padding: 12px 14px;
@@ -139,10 +136,11 @@
       background: linear-gradient(135deg, #34d399, var(--green));
     }
     .btn-dl:disabled {
-      background: #1e293b;
-      color: var(--muted);
-      border: 1px solid var(--line);
-      cursor: not-allowed;
+      background: #1e293b; color: var(--muted);
+      border: 1px solid var(--line); cursor: not-allowed;
+    }
+    .quick-links {
+      display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12.5px;
     }
     .nav { display: flex; gap: 10px; margin-top: 14px; }
     .nav button {
@@ -155,10 +153,7 @@
       background: var(--bg); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.55;
     }
     .live-card {
-      margin-top: 12px;
-      margin-bottom: 0;
-      padding: 18px;
-      border-radius: 18px;
+      margin-top: 12px; margin-bottom: 0; padding: 18px; border-radius: 18px;
       background: linear-gradient(180deg, rgba(19, 31, 54, 0.98), rgba(10, 17, 32, 0.98));
       border: 1px solid #314870;
     }
@@ -185,7 +180,7 @@
     <div class="head">
       <div class="head-row">
         <h1>HTML to APK &amp; AAB Studio</h1>
-        <span class="tag">Proxy Active</span>
+        <span class="tag">Fast Poll 3s</span>
       </div>
       <p>Mobile-first build wizard with AdMob config &amp; direct download</p>
       <div class="stepper">
@@ -284,6 +279,11 @@
           </div>
         </div>
 
+        <div class="quick-links">
+          <a href="https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/tag/latest" target="_blank" rel="noopener">Releases (latest)</a>
+          <a href="https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/actions" target="_blank" rel="noopener">Actions &amp; Artifacts</a>
+        </div>
+
         <div class="nav"><button type="button" onclick="goStep(2)">&larr; Back</button></div>
       </section>
 
@@ -295,7 +295,7 @@
           <span id="livePill" class="pill">Idle</span>
         </div>
         <div id="liveBar" class="bar"><div></div></div>
-        <div id="liveMeta" class="live-meta">Build APK या Build AAB पर क्लिक करें — लाइव प्रोग्रेस और डाउनलोड यहीं दिखेगा।</div>
+        <div id="liveMeta" class="live-meta">Build APK ya Build AAB par click karein — live stage aur download yahan aayega.</div>
       </div>
     </div>
   </div>
@@ -303,6 +303,7 @@
   <script>
     const WORKER_URL = "https://htmltoapkstudio.mohammedwajid5858.workers.dev";
     const ACTIONS_URL = "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/actions";
+    const RELEASE_TAG_URL = "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/tag/latest";
     const RELEASE_APK_URL = "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-debug.apk";
     const RELEASE_AAB_URL = "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-release.aab";
 
@@ -438,7 +439,7 @@
           const d = await r.json();
           const run = d?.run;
           if (!run) {
-            liveMeta.textContent = `Workflow run का इंतज़ार... (${sec}s)`;
+            liveMeta.textContent = `Stage: Queued / Waiting for runner... (${sec}s)`;
             return;
           }
           const runUrl = run.html_url || ACTIONS_URL;
@@ -450,39 +451,42 @@
             liveBar.className = `bar ${ok ? "ok" : "err"}`;
             if (ok) {
               setSlotState(mode, "ready");
-              statusEl.textContent = `${mode.toUpperCase()} बिल्ड पूरा हो गया! ऊपर Download बटन से फ़ाइल डाउनलोड करें।`;
-              liveMeta.innerHTML = `Run #${run.id} (${mode.toUpperCase()}) completed in ${sec}s · <a href="${runUrl}" target="_blank" rel="noopener">Logs</a>`;
+              statusEl.innerHTML = `${mode.toUpperCase()} build complete! <a href="${RELEASE_TAG_URL}" target="_blank" rel="noopener">Releases</a> या <a href="${runUrl}" target="_blank" rel="noopener">Artifacts</a> से भी डाउनलोड कर सकते हैं।`;
+              liveMeta.innerHTML = `Stage: Ready · Run #${run.id} (${sec}s) · <a href="${RELEASE_TAG_URL}" target="_blank" rel="noopener">Releases</a> · <a href="${runUrl}" target="_blank" rel="noopener">Logs</a>`;
             } else {
               setSlotState(mode, "failed");
-              statusEl.innerHTML = `${mode.toUpperCase()} बिल्ड फेल हो गया। <a href="${runUrl}" target="_blank" rel="noopener">Logs देखें</a>.`;
-              liveMeta.innerHTML = `Run #${run.id} (${mode.toUpperCase()}) failed in ${sec}s · <a href="${runUrl}" target="_blank" rel="noopener">View Logs</a>`;
+              statusEl.innerHTML = `${mode.toUpperCase()} build failed. <a href="${runUrl}" target="_blank" rel="noopener">Logs dekho</a>.`;
+              liveMeta.innerHTML = `Stage: Failed · Run #${run.id} (${sec}s) · <a href="${runUrl}" target="_blank" rel="noopener">View Logs</a>`;
             }
           } else {
-            const pct = Math.min(90, 15 + Math.floor(sec / 2));
+            const pct = Math.min(92, 18 + Math.floor(sec / 2));
             liveBar.firstElementChild.style.width = `${pct}%`;
             livePill.textContent = run.status.replace("_", " ").toUpperCase();
-            liveMeta.innerHTML = `Run #${run.id} (${mode.toUpperCase()}) · ${sec}s · <a href="${runUrl}" target="_blank" rel="noopener">Live Log</a>`;
+            const stage = run.status === "queued" ? "Runner Queue" : "Gradle / Capacitor Build";
+            const queueNote = run.status === "queued" && sec > 90 ? " · Queue slow hai (runner busy ho sakta hai)" : "";
+            liveMeta.innerHTML = `Stage: ${stage} · Run #${run.id} (${sec}s)${queueNote} · <a href="${runUrl}" target="_blank" rel="noopener">Live Log</a>`;
           }
         } catch {
-          liveMeta.textContent = `Polling... (${sec}s)`;
+          liveMeta.textContent = `Stage: Polling status... (${sec}s)`;
         }
       };
 
       tick();
-      pollTimer = setInterval(tick, 8000);
+      pollTimer = setInterval(tick, 3000);
       elapsedTimer = setInterval(() => {
         if (!liveBar.classList.contains("ok") && !liveBar.classList.contains("err")) {
           const sec = Math.floor((Date.now() - startedAt) / 1000);
-          liveBar.firstElementChild.style.width = `${Math.min(90, 15 + Math.floor(sec / 2))}%`;
+          liveBar.firstElementChild.style.width = `${Math.min(92, 18 + Math.floor(sec / 2))}%`;
         }
       }, 1000);
     }
 
     async function startBuild(mode) {
       const html = htmlPasteInput.value;
-      if (!html.trim()) { statusEl.textContent = "Step 3 में HTML अपलोड या पेस्ट करें।"; return; }
+      if (!html.trim()) { statusEl.textContent = "Step 3 mein HTML upload ya paste karo."; return; }
       buildApkBtn.disabled = buildAabBtn.disabled = true;
-      statusEl.textContent = `${mode.toUpperCase()} बिल्ड रिक्वेस्ट भेजी जा रही है...`;
+      livePill.textContent = "UPLOADING";
+      statusEl.textContent = `Stage: Uploading HTML (${mode.toUpperCase()})...`;
       try {
         const res = await fetch(WORKER_URL, {
           method: "POST",
@@ -504,7 +508,7 @@
         });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || `Error ${res.status}`);
-        statusEl.textContent = `${mode.toUpperCase()} बिल्ड शुरू हो गया है। पूरा होते ही नीचे/बटन में Download दिख जाएगा।`;
+        statusEl.textContent = `${mode.toUpperCase()} build start ho gaya! Live monitor (3s) chal raha hai.`;
         startLivePolling(mode);
       } catch (e) {
         statusEl.textContent = `Error: ${e.message}`;

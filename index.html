@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HTML to APK &amp; AAB Studio</title>
   <style>
-    :root { --bg:#0b1220; --card:#131c31; --surface:#0b1220; --border:#263454; --text:#f8fafc; --muted:#94a3b8; --primary:#0284c7; --aab:#7c3aed; --install:#16a34a; --warn:#d97706; }
+    :root { --bg:#0b1220; --card:#131c31; --surface:#0b1220; --border:#263454; --text:#f8fafc; --muted:#94a3b8; --primary:#0284c7; --aab:#7c3aed; --install:#16a34a; --warn:#d97706; --ghost:#1e293b; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
     body { margin:0; font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:14px; }
     .app { max-width:620px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:20px; overflow:hidden; }
@@ -20,7 +20,9 @@
     .page { display:none; }
     .page.active { display:block; }
     .page-title { margin:0 0 4px; font-size:17px; }
-    .page-sub { margin:0 0 16px; font-size:12.5px; color:var(--muted); }
+    .page-sub { margin:0 0 14px; font-size:12.5px; color:var(--muted); }
+    .presets { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+    .preset-btn { border:1px solid var(--border); background:var(--ghost); color:#e2e8f0; border-radius:999px; padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer; }
     .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
     .field { margin-bottom:14px; }
     label { display:block; font-size:12.5px; color:#cbd5e1; margin-bottom:6px; }
@@ -49,6 +51,7 @@
     .btn-aab { background:var(--aab); }
     .btn-install { background:var(--install); }
     .btn-uninstall { background:var(--warn); }
+    .btn-actions { background:var(--ghost); border:1px solid var(--border) !important; }
     .status { margin-top:14px; padding:12px; border-radius:12px; background:var(--surface); border:1px solid var(--border); font-size:13px; line-height:1.5; word-break:break-word; }
     a { color:#38bdf8; }
     @media (max-width:520px) { .grid { grid-template-columns:1fr; } }
@@ -69,6 +72,10 @@
     <div class="body">
       <section class="page active">
         <h2 class="page-title">Step 1: App Details</h2>
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="applyPreset('techhisab')">Tech Hisab Pro</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('aquasort')">AquaSort Pro</button>
+        </div>
         <div class="field"><label for="appName">App Name</label><input id="appName" value="Tech Hisab Pro" /></div>
         <div class="field"><label for="packageName">Package Name</label><input id="packageName" value="com.techhisabpro" /></div>
         <div class="grid">
@@ -110,8 +117,9 @@
         <div class="btns">
           <button id="buildApkBtn" class="action-btn btn-apk" type="button" onclick="startBuild('apk')">Build APK</button>
           <button id="buildAabBtn" class="action-btn btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
-          <button class="action-btn btn-install" type="button" onclick="installApk()">Install APK</button>
-          <button class="action-btn btn-uninstall" type="button" onclick="uninstallApp()">Uninstall App</button>
+          <button class="action-btn btn-install" type="button" onclick="installApk()">Download / Install Latest APK</button>
+          <button class="action-btn btn-actions" type="button" onclick="openActions()">Open GitHub Actions</button>
+          <button class="action-btn btn-uninstall" type="button" onclick="uninstallApp()">App Info / Uninstall</button>
         </div>
         <div class="nav"><button type="button" onclick="goStep(2)">&larr; Back</button></div>
       </section>
@@ -121,8 +129,25 @@
   <script>
     const WORKER_URL = "https://htmltoapkstudio.mohammedwajid5858.workers.dev";
     const RELEASE_URL = "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-debug.apk";
+    const ACTIONS_URL = "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/actions";
     let currentStep = 0, iconBase64Png = "";
     const htmlFileInput = document.getElementById("htmlFile"), htmlPasteInput = document.getElementById("htmlPaste"), iconFileInput = document.getElementById("iconFile"), iconPreview = document.getElementById("iconPreview"), iconBox = document.getElementById("iconBox"), statusEl = document.getElementById("status");
+
+    function applyPreset(key) {
+      if (key === "aquasort") {
+        document.getElementById("appName").value = "AquaSort Pro";
+        document.getElementById("packageName").value = "com.aquasortpro.game";
+        document.getElementById("versionCode").value = "1";
+        document.getElementById("versionName").value = "1.0.0";
+      } else {
+        document.getElementById("appName").value = "Tech Hisab Pro";
+        document.getElementById("packageName").value = "com.techhisabpro";
+        document.getElementById("versionCode").value = "2";
+        document.getElementById("versionName").value = "1.0.1";
+      }
+      statusEl.textContent = `Preset applied: ${document.getElementById("appName").value}`;
+    }
+
     function goStep(i) {
       currentStep = Math.max(0, Math.min(3, i));
       document.querySelectorAll(".page").forEach((el, idx) => el.classList.toggle("active", idx === currentStep));
@@ -136,6 +161,7 @@
         document.getElementById("sumHtml").textContent = n ? `${n.toLocaleString()} chars` : "Missing";
       }
     }
+
     htmlFileInput.addEventListener("change", async () => { const f = htmlFileInput.files?.[0]; if (f) { htmlPasteInput.value = await f.text(); statusEl.textContent = `Loaded HTML: ${f.name}`; } });
     iconFileInput.addEventListener("change", async () => {
       const f = iconFileInput.files?.[0]; if (!f) return;
@@ -151,6 +177,7 @@
     });
     function clearIcon() { iconFileInput.value = ""; iconBase64Png = ""; iconPreview.removeAttribute("src"); iconBox.classList.remove("has-img"); }
     const toB64 = s => btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(""));
+
     async function startBuild(mode) {
       const html = htmlPasteInput.value;
       if (!html.trim()) { statusEl.textContent = "Step 3 mein HTML upload ya paste karo."; return; }
@@ -176,15 +203,20 @@
         });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || `Error ${res.status}`);
-        statusEl.textContent = `${mode.toUpperCase()} build start ho gaya! GitHub Actions mein progress check karo.`;
+        statusEl.innerHTML = `${mode.toUpperCase()} build start ho gaya! <a href="${data.actionsUrl || ACTIONS_URL}" target="_blank" rel="noopener">GitHub Actions</a> mein progress dekho.`;
       } catch (e) {
         statusEl.textContent = `Error: ${e.message}`;
       } finally {
         document.getElementById("buildApkBtn").disabled = document.getElementById("buildAabBtn").disabled = false;
       }
     }
+
     function installApk() { window.open(RELEASE_URL, "_blank", "noopener"); }
-    function uninstallApp() { const pkg = document.getElementById("packageName").value.trim(); if (pkg) window.location.href = `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:${pkg};end`; }
+    function openActions() { window.open(ACTIONS_URL, "_blank", "noopener"); }
+    function uninstallApp() {
+      const pkg = document.getElementById("packageName").value.trim();
+      if (pkg) window.location.href = `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:${pkg};end`;
+    }
   </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-name: Build APK (Fast Cached)
+name: Build Signed AAB (Fast Cached + AdMob)
 
 on:
   workflow_dispatch:
@@ -9,9 +9,24 @@ on:
       package_name:
         required: true
         default: "com.techhisabpro"
+      version_code:
+        required: true
+        default: "2"
+      version_name:
+        required: true
+        default: "1.0.1"
+      ads_enabled:
+        required: false
+        default: "false"
+      admob_app_id:
+        required: false
+        default: "ca-app-pub-3940256099942544~3347511713"
+      banner_unit_id:
+        required: false
+        default: "ca-app-pub-3940256099942544/6300978111"
 
 jobs:
-  build-apk:
+  build-aab:
     runs-on: ubuntu-latest
     concurrency:
       group: android-build-${{ github.ref }}
@@ -25,7 +40,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-cap-aab-${{ runner.os }}-v1
+          restore-keys: |
+            npm-cap-aab-${{ runner.os }}-
 
       - uses: actions/setup-java@v4
         with:
@@ -33,10 +54,10 @@ jobs:
           java-version: 17
           cache: gradle
 
-      - name: Setup Capacitor & Sync HTML
+      - name: Setup Capacitor & AdMob
         run: |
           npm init -y
-          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-audit --no-fund --cache ~/.npm @capacitor/core @capacitor/cli @capacitor/android @capacitor/community-admob
           npx cap init "${{ inputs.app_name }}" "${{ inputs.package_name }}" --web-dir=build-src
           npx cap add android
           if [ -f build-src/icon.png ]; then
@@ -44,25 +65,51 @@ jobs:
             cp build-src/icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
             cp build-src/icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
           fi
-          npx cap sync android --no-pod-install || npx cap sync android
+          npx cap sync android
 
-      - name: Build Debug APK (Parallel + Cache)
+      - name: Inject AdMob App ID & Config
+        if: inputs.ads_enabled == 'true'
+        env:
+          MANIFEST: android/app/src/main/AndroidManifest.xml
+          APP_ID: ${{ inputs.admob_app_id }}
+          BANNER_ID: ${{ inputs.banner_unit_id }}
+        run: |
+          python3 - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          path = os.environ["MANIFEST"]
+          app_id = os.environ["APP_ID"]
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          app = root.find("application")
+          ns = "{http://schemas.android.com/apk/res/android}"
+          meta = app.find(f"./meta-data[@{ns}name='com.google.android.gms.ads.APPLICATION_ID']")
+          if meta is None:
+              meta = ET.SubElement(app, "meta-data")
+              meta.set(f"{ns}name", "com.google.android.gms.ads.APPLICATION_ID")
+          meta.set(f"{ns}value", app_id)
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
+          mkdir -p android/app/src/main/assets
+          printf '{"enabled":true,"bannerUnitId":"%s"}\n' "$BANNER_ID" > android/app/src/main/assets/admob-config.json
+
+      - name: Build Release AAB (Parallel + Cache)
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --build-cache --parallel --offline || ./gradlew assembleDebug --build-cache --parallel
+          ./gradlew bundleRelease --build-cache --parallel -Pandroid.injected.version.code=${{ inputs.version_code }} -Pandroid.injected.version.name=${{ inputs.version_name }}
 
-      - name: Publish Latest APK Release
+      - name: Publish Latest AAB Release
         uses: softprops/action-gh-release@v2
         if: success()
         with:
           tag_name: latest
           name: Latest Build
           make_latest: true
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: android/app/build/outputs/bundle/release/*.aab
 
-      - name: Upload APK Artifact
+      - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: app-release-aab
+          path: android/app/build/outputs/bundle/release/*.aab

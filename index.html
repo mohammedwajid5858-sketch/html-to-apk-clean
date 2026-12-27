@@ -137,20 +137,9 @@
     .btn:disabled { opacity: 0.75; cursor: not-allowed; }
     .btn-apk { background: linear-gradient(135deg, #0284c7, var(--sky)); }
     .btn-aab { background: linear-gradient(135deg, #6d28d9, var(--violet)); }
-    .btn.building {
-      background: #1e293b;
-      color: #cbd5e1;
-      border: 1px solid #334155;
-    }
-    .btn.ready {
-      background: linear-gradient(135deg, #059669, var(--green));
-      color: #04160f;
-    }
-    .btn.failed {
-      background: rgba(239, 68, 68, 0.22);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.5);
-    }
+    .btn.building { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+    .btn.ready { background: linear-gradient(135deg, #059669, var(--green)); color: #04160f; }
+    .btn.failed { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
     .mini-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .mini-btn {
       border: 1px solid var(--line);
@@ -201,7 +190,7 @@
     <div class="head">
       <div class="head-row">
         <h1>HTML to APK &amp; AAB Studio</h1>
-        <span class="tag">Sync Fix</span>
+        <span class="tag">JS Ready</span>
       </div>
       <p>Mobile-first build wizard with AdMob config &amp; direct download</p>
       <div class="stepper">
@@ -336,16 +325,289 @@
       let pollTimer = null;
       let elapsedTimer = null;
       let startedAt = 0;
-      let activeMode = "apk";
       const buttonState = { apk: "idle", aab: "idle" };
 
+      function setStatus(html) {
+        const el = $("status");
+        if (el) el.innerHTML = html;
+      }
+
       function toggleAds() {
-        const on = $("adsEnabled").checked;
-        $("adsFields").classList.toggle("open", on);
-        $("sumAds").textContent = on ? "Enabled" : "Off";
+        const cb = $("adsEnabled");
+        const fields = $("adsFields");
+        const sumAds = $("sumAds");
+        if (!cb || !fields) return;
+        fields.classList.toggle("open", cb.checked);
+        if (sumAds) sumAds.textContent = cb.checked ? "Enabled" : "Off";
       }
 
       function applyPreset(key) {
         if (key === "aquasort") {
           $("appName").value = "AquaSort Pro";
-          $("packageName").value = "com.aquas
+          $("packageName").value = "com.aquasortpro.game";
+          $("versionCode").value = "1";
+          $("versionName").value = "1.0.0";
+        } else {
+          $("appName").value = "Tech Hisab Pro";
+          $("packageName").value = "com.techhisabpro";
+          $("versionCode").value = "2";
+          $("versionName").value = "1.0.1";
+        }
+        setStatus("Preset applied: " + $("appName").value);
+      }
+
+      function goStep(i) {
+        currentStep = Math.max(0, Math.min(3, Number(i) || 0));
+        document.querySelectorAll(".page").forEach((el, idx) => el.classList.toggle("active", idx === currentStep));
+        document.querySelectorAll(".stepper .step").forEach((el, idx) => {
+          el.classList.toggle("active", idx === currentStep);
+          el.classList.toggle("done", idx < currentStep);
+        });
+        if (currentStep === 3) {
+          $("sumApp").textContent = ($("appName").value || "").trim() || "-";
+          $("sumPkg").textContent = ($("packageName").value || "").trim() || "-";
+          $("sumVer").textContent = `${($("versionName").value || "1.0.0").trim()} (${($("versionCode").value || "1").trim()})`;
+          $("sumIcon").textContent = iconBase64Png ? "Custom 1024px PNG" : "Default";
+          const n = ($("htmlPaste").value || "").trim().length;
+          $("sumHtml").textContent = n ? `${n.toLocaleString()} chars` : "Missing";
+          $("sumAds").textContent = $("adsEnabled").checked ? "Enabled" : "Off";
+        }
+      }
+
+      function clearIcon() {
+        $("iconFile").value = "";
+        iconBase64Png = "";
+        $("iconPreview").removeAttribute("src");
+        $("iconBox").classList.remove("has-img");
+      }
+
+      function toB64(str) {
+        const bytes = new TextEncoder().encode(str);
+        const chunkSize = 0x8000;
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(bin);
+      }
+
+      function stopTimers() {
+        clearInterval(pollTimer);
+        clearInterval(elapsedTimer);
+        pollTimer = null;
+        elapsedTimer = null;
+      }
+
+      function setButtonState(mode, state) {
+        buttonState[mode] = state;
+        const btn = mode === "aab" ? $("aabActionBtn") : $("apkActionBtn");
+        if (!btn) return;
+        const label = mode === "aab" ? "AAB" : "APK";
+        btn.classList.remove("building", "ready", "failed");
+        btn.disabled = false;
+
+        if (state === "building") {
+          btn.classList.add("building");
+          btn.disabled = true;
+          btn.textContent = `Building ${label}...`;
+        } else if (state === "ready") {
+          btn.classList.add("ready");
+          btn.textContent = `Download ${label}`;
+        } else if (state === "failed") {
+          btn.classList.add("failed");
+          btn.textContent = `Build ${label} (Retry)`;
+        } else {
+          btn.textContent = `Build ${label}`;
+        }
+      }
+
+      function markReadyFromActions(mode) {
+        stopTimers();
+        setButtonState(mode, "ready");
+        $("livePill").className = "pill ok";
+        $("livePill").textContent = "SUCCESS";
+        $("liveBar").className = "bar ok";
+        setStatus(`${mode.toUpperCase()} Download mode mein aa gaya hai. Button dabao ya <a href="${RELEASE_TAG_URL}" target="_blank" rel="noopener">Releases</a> kholo.`);
+      }
+
+      function triggerDownload(mode) {
+        const url = mode === "aab" ? RELEASE_AAB_URL : RELEASE_APK_URL;
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = mode === "aab" ? "app-release.aab" : "app-debug.apk";
+        a.target = "_blank";
+        a.rel = "noopener";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      async function safeJson(res) {
+        const txt = await res.text();
+        try { return JSON.parse(txt); } catch { return { raw: txt }; }
+      }
+
+      function startLivePolling(mode) {
+        stopTimers();
+        startedAt = Date.now();
+        setButtonState(mode, "building");
+        $("liveBar").className = "bar";
+        $("livePill").className = "pill";
+        $("livePill").textContent = "QUEUED";
+
+        const tick = async () => {
+          const sec = Math.floor((Date.now() - startedAt) / 1000);
+          try {
+            const r = await fetch(`${WORKER_URL}/status?mode=${encodeURIComponent(mode)}&t=${Date.now()}`, { cache: "no-store" });
+            const d = await safeJson(r);
+            const run = d && d.run;
+            if (!run) {
+              $("liveMeta").textContent = `Stage: Queued / Waiting for runner... (${sec}s)`;
+              return;
+            }
+            const runUrl = run.html_url || ACTIONS_URL;
+            if (String(run.status || "").toLowerCase() === "completed") {
+              stopTimers();
+              const ok = String(run.conclusion || "").toLowerCase() === "success";
+              $("livePill").className = `pill ${ok ? "ok" : "err"}`;
+              $("livePill").textContent = ok ? "SUCCESS" : (run.conclusion || "FAILED").toUpperCase();
+              $("liveBar").className = `bar ${ok ? "ok" : "err"}`;
+              if (ok) {
+                setButtonState(mode, "ready");
+                setStatus(`${mode.toUpperCase()} build complete! Ab button par click karke Download karo.`);
+                $("liveMeta").innerHTML = `Stage: Ready · Run #${run.id} (${sec}s) · <a href="${RELEASE_TAG_URL}" target="_blank" rel="noopener">Releases</a> · <a href="${runUrl}" target="_blank" rel="noopener">Logs</a>`;
+              } else {
+                setButtonState(mode, "failed");
+                setStatus(`${mode.toUpperCase()} build failed. <a href="${runUrl}" target="_blank" rel="noopener">Logs dekho</a>.`);
+                $("liveMeta").innerHTML = `Stage: Failed · Run #${run.id} (${sec}s) · <a href="${runUrl}" target="_blank" rel="noopener">View Logs</a>`;
+              }
+            } else {
+              const pct = Math.min(92, 18 + Math.floor(sec / 2));
+              $("liveBar").firstElementChild.style.width = `${pct}%`;
+              $("livePill").textContent = String(run.status || "running").replace("_", " ").toUpperCase();
+              const stage = run.status === "queued" ? "Runner Queue" : "Gradle / Capacitor Build";
+              $("liveMeta").innerHTML = `Stage: ${stage} · Run #${run.id} (${sec}s) · <a href="${runUrl}" target="_blank" rel="noopener">Live Log</a>`;
+            }
+          } catch {
+            $("liveMeta").textContent = `Stage: Polling status... (${sec}s)`;
+          }
+        };
+
+        tick();
+        pollTimer = setInterval(tick, 3000);
+        elapsedTimer = setInterval(() => {
+          if (!$("liveBar").classList.contains("ok") && !$("liveBar").classList.contains("err")) {
+            const sec = Math.floor((Date.now() - startedAt) / 1000);
+            $("liveBar").firstElementChild.style.width = `${Math.min(92, 18 + Math.floor(sec / 2))}%`;
+          }
+        }, 1000);
+      }
+
+      async function startBuild(mode) {
+        const html = ($("htmlPaste").value || "");
+        if (!html.trim()) {
+          setStatus("Step 3 mein HTML upload ya paste karo.");
+          return;
+        }
+        setButtonState(mode, "building");
+        $("apkActionBtn").disabled = true;
+        $("aabActionBtn").disabled = true;
+        $("livePill").textContent = "UPLOADING";
+        setStatus(`Stage: Uploading HTML (${mode.toUpperCase()})...`);
+
+        try {
+          const res = await fetch(WORKER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mode,
+              appName: ($("appName").value || "Tech Hisab Pro").trim(),
+              packageName: ($("packageName").value || "com.techhisabpro").trim(),
+              versionCode: String(($("versionCode").value || "1").trim()),
+              versionName: ($("versionName").value || "1.0.0").trim(),
+              adsEnabled: Boolean($("adsEnabled").checked),
+              admobAppId: ($("admobAppId").value || "").trim(),
+              bannerUnitId: ($("bannerUnitId").value || "").trim(),
+              interstitialUnitId: ($("interstitialUnitId").value || "").trim(),
+              rewardedUnitId: ($("rewardedUnitId").value || "").trim(),
+              htmlBase64: toB64(html),
+              iconBase64: iconBase64Png || ""
+            })
+          });
+          const data = await safeJson(res);
+          if (!res.ok || data.ok === false) {
+            throw new Error(data.error || data.message || `HTTP ${res.status}`);
+          }
+          setStatus(`${mode.toUpperCase()} build start ho gaya! Complete hote hi button Download ban jayega.`);
+          startLivePolling(mode);
+        } catch (e) {
+          setButtonState(mode, "failed");
+          setStatus(`Error: ${e && e.message ? e.message : String(e)}`);
+        } finally {
+          if (buttonState.apk !== "building") $("apkActionBtn").disabled = false;
+          if (buttonState.aab !== "building") $("aabActionBtn").disabled = false;
+        }
+      }
+
+      document.addEventListener("click", (ev) => {
+        const stepBtn = ev.target.closest("[data-step]");
+        if (stepBtn) { goStep(stepBtn.getAttribute("data-step")); return; }
+
+        const presetBtn = ev.target.closest("[data-preset]");
+        if (presetBtn) { applyPreset(presetBtn.getAttribute("data-preset")); return; }
+
+        if (ev.target.closest("#clearIconBtn")) { clearIcon(); return; }
+
+        const readyBtn = ev.target.closest("[data-mark-ready]");
+        if (readyBtn) { markReadyFromActions(readyBtn.getAttribute("data-mark-ready")); return; }
+
+        const modeBtn = ev.target.closest("[data-mode]");
+        if (modeBtn) {
+          const mode = modeBtn.getAttribute("data-mode");
+          if (buttonState[mode] === "ready") triggerDownload(mode);
+          else startBuild(mode);
+        }
+      });
+
+      document.addEventListener("change", (ev) => {
+        if (ev.target && ev.target.id === "adsEnabled") { toggleAds(); return; }
+
+        if (ev.target && ev.target.id === "htmlFile") {
+          const f = ev.target.files && ev.target.files[0];
+          if (f) {
+            f.text().then((txt) => {
+              $("htmlPaste").value = txt;
+              setStatus("Loaded HTML: " + f.name);
+            });
+          }
+          return;
+        }
+
+        if (ev.target && ev.target.id === "iconFile") {
+          const f = ev.target.files && ev.target.files[0];
+          if (!f) return;
+          const url = URL.createObjectURL(f);
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = c.height = 1024;
+            c.getContext("2d").drawImage(img, 0, 0, 1024, 1024);
+            iconBase64Png = c.toDataURL("image/png").split(",")[1] || "";
+            $("iconPreview").src = `data:image/png;base64,${iconBase64Png}`;
+            $("iconBox").classList.add("has-img");
+            URL.revokeObjectURL(url);
+            setStatus("Icon ready: " + f.name);
+          };
+          img.src = url;
+        }
+      });
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => setStatus("Ready."));
+      } else {
+        setStatus("Ready.");
+      }
+    })();
+  </script>
+</body>
+</html>

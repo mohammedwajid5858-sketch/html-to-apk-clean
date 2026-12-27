@@ -5,101 +5,189 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HTML to APK &amp; AAB Studio</title>
   <style>
-    :root {
-      --bg: #0b1220;
-      --card: #131c31;
-      --surface: #0b1220;
-      --border: #263454;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #0284c7;
-      --primary-hover: #0369a1;
-      --aab: #7c3aed;
-      --aab-hover: #6d28d9;
-      --install: #16a34a;
-      --install-hover: #15803d;
-      --warn: #d97706;
-      --warn-hover: #b45309;
+    :root { --bg:#0b1220; --card:#131c31; --surface:#0b1220; --border:#263454; --text:#f8fafc; --muted:#94a3b8; --primary:#0284c7; --aab:#7c3aed; --install:#16a34a; --warn:#d97706; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:14px; }
+    .app { max-width:620px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:20px; overflow:hidden; }
+    .topbar { padding:18px 20px 14px; border-bottom:1px solid var(--border); background:rgba(15,23,42,.65); }
+    .topbar h1 { margin:0; font-size:20px; }
+    .topbar p { margin:4px 0 14px; font-size:12.5px; color:var(--muted); }
+    .stepper { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+    .step-pill { border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:10px; padding:8px 6px; font-size:11.5px; font-weight:600; text-align:center; cursor:pointer; }
+    .step-pill.active { background:rgba(2,132,199,.18); border-color:#38bdf8; color:#e0f2fe; }
+    .step-pill.done { border-color:rgba(22,163,74,.6); color:#86efac; }
+    .body { padding:20px; }
+    .page { display:none; }
+    .page.active { display:block; }
+    .page-title { margin:0 0 4px; font-size:17px; }
+    .page-sub { margin:0 0 16px; font-size:12.5px; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .field { margin-bottom:14px; }
+    label { display:block; font-size:12.5px; color:#cbd5e1; margin-bottom:6px; }
+    input, textarea { width:100%; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:12px; padding:12px; font-size:14px; }
+    textarea { min-height:150px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; }
+    .badge-box { padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--surface); font-size:13px; color:#cbd5e1; margin-bottom:14px; line-height:1.5; }
+    .icon-row { display:flex; align-items:center; gap:12px; }
+    .icon-box { width:66px; height:66px; border-radius:16px; border:1px solid var(--border); background:var(--surface); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; font-size:10.5px; color:var(--muted); text-align:center; padding:4px; }
+    .icon-box img { width:100%; height:100%; object-fit:cover; display:none; }
+    .icon-box.has-img img { display:block; }
+    .icon-box.has-img span { display:none; }
+    .icon-meta { flex:1; }
+    .clear-link { margin-top:6px; background:none; border:0; padding:0; color:#38bdf8; font-size:12px; cursor:pointer; }
+    .summary { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:14px; font-size:13px; }
+    .summary-row { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid rgba(51,65,85,.5); }
+    .summary-row:last-child { border-bottom:0; }
+    .summary-row span:first-child { color:var(--muted); }
+    .summary-row span:last-child { font-weight:600; text-align:right; word-break:break-all; }
+    .nav { display:flex; gap:10px; margin-top:16px; }
+    .nav button { flex:1; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:12px; padding:12px 14px; font-size:14px; font-weight:600; cursor:pointer; }
+    .nav button.primary { background:var(--primary); border-color:var(--primary); }
+    .btns { display:grid; gap:10px; }
+    button.action-btn { width:100%; border:0; border-radius:12px; padding:13px 16px; color:#fff; font-size:15px; font-weight:600; cursor:pointer; }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    .btn-apk { background:var(--primary); }
+    .btn-aab { background:var(--aab); }
+    .btn-install { background:var(--install); }
+    .btn-uninstall { background:var(--warn); }
+    .status { margin-top:14px; padding:12px; border-radius:12px; background:var(--surface); border:1px solid var(--border); font-size:13px; line-height:1.5; word-break:break-word; }
+    a { color:#38bdf8; }
+    @media (max-width:520px) { .grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <h1>HTML to APK &amp; AAB Studio</h1>
+      <p>Step-by-step mobile build wizard (masked server config)</p>
+      <div class="stepper">
+        <button type="button" class="step-pill active" onclick="goStep(0)">1. App</button>
+        <button type="button" class="step-pill" onclick="goStep(1)">2. Auth</button>
+        <button type="button" class="step-pill" onclick="goStep(2)">3. Assets</button>
+        <button type="button" class="step-pill" onclick="goStep(3)">4. Build</button>
+      </div>
+    </div>
+    <div class="body">
+      <section class="page active">
+        <h2 class="page-title">Step 1: App Details</h2>
+        <div class="field"><label for="appName">App Name</label><input id="appName" value="Tech Hisab Pro" /></div>
+        <div class="field"><label for="packageName">Package Name</label><input id="packageName" value="com.techhisabpro" /></div>
+        <div class="grid">
+          <div class="field"><label for="versionCode">Version Code</label><input id="versionCode" type="number" min="1" value="2" /></div>
+          <div class="field"><label for="versionName">Version Name</label><input id="versionName" value="1.0.1" /></div>
+        </div>
+        <div class="nav"><button type="button" class="primary" onclick="goStep(1)">Next: Auth &rarr;</button></div>
+      </section>
+      <section class="page">
+        <h2 class="page-title">Step 2: Build Auth</h2>
+        <div class="badge-box"><strong>Build Channel:</strong> Cloud Builder (Protected)<br /><strong>Release Feed:</strong> Latest Signed Channel</div>
+        <div class="field"><label for="pat">GitHub PAT (session only)</label><input id="pat" type="password" placeholder="Enter your PAT..." autocomplete="off" /></div>
+        <div class="nav"><button type="button" onclick="goStep(0)">&larr; Back</button><button type="button" class="primary" onclick="goStep(2)">Next: Assets &rarr;</button></div>
+      </section>
+      <section class="page">
+        <h2 class="page-title">Step 3: Icon &amp; HTML</h2>
+        <div class="field">
+          <label for="iconFile">Upload App Icon</label>
+          <div class="icon-row">
+            <div id="iconBox" class="icon-box"><img id="iconPreview" alt="Icon" /><span>No Icon</span></div>
+            <div class="icon-meta"><input id="iconFile" type="file" accept="image/png,image/jpeg,image/webp" /><button type="button" class="clear-link" onclick="clearIcon()">Remove selected icon</button></div>
+          </div>
+        </div>
+        <div class="field"><label for="htmlFile">Upload HTML File</label><input id="htmlFile" type="file" accept=".html,text/html" /></div>
+        <div class="field"><label for="htmlPaste">Or Paste HTML</label><textarea id="htmlPaste" placeholder="Paste full HTML code here..."></textarea></div>
+        <div class="nav"><button type="button" onclick="goStep(1)">&larr; Back</button><button type="button" class="primary" onclick="goStep(3)">Next: Build &rarr;</button></div>
+      </section>
+      <section class="page">
+        <h2 class="page-title">Step 4: Build &amp; Manage</h2>
+        <div class="summary">
+          <div class="summary-row"><span>App</span><span id="sumApp">-</span></div>
+          <div class="summary-row"><span>Package</span><span id="sumPkg">-</span></div>
+          <div class="summary-row"><span>Version</span><span id="sumVer">-</span></div>
+          <div class="summary-row"><span>Icon</span><span id="sumIcon">Default</span></div>
+          <div class="summary-row"><span>HTML</span><span id="sumHtml">Missing</span></div>
+        </div>
+        <div class="btns">
+          <button id="buildApkBtn" class="action-btn btn-apk" type="button" onclick="startBuild('apk')">Build APK</button>
+          <button id="buildAabBtn" class="action-btn btn-aab" type="button" onclick="startBuild('aab')">Build AAB</button>
+          <button class="action-btn btn-install" type="button" onclick="installApk()">Install APK</button>
+          <button class="action-btn btn-uninstall" type="button" onclick="uninstallApp()">Uninstall App</button>
+        </div>
+        <div class="nav"><button type="button" onclick="goStep(2)">&larr; Back</button></div>
+      </section>
+      <div id="status" class="status">Ready.</div>
+    </div>
+  </div>
+  <script>
+    const STUDIO_CONFIG = {
+      repo: "mohammedwajid5858-sketch/html-to-apk-clean",
+      releaseUrl: "https://github.com/mohammedwajid5858-sketch/html-to-apk-clean/releases/latest/download/app-debug.apk"
+    };
+    const SESSION_PAT_KEY = "studio_session_pat";
+    let currentStep = 0, iconBase64Png = "";
+    const patInput = document.getElementById("pat"), htmlFileInput = document.getElementById("htmlFile"), htmlPasteInput = document.getElementById("htmlPaste"), iconFileInput = document.getElementById("iconFile"), iconPreview = document.getElementById("iconPreview"), iconBox = document.getElementById("iconBox"), statusEl = document.getElementById("status");
+    const getS = k => { try { return sessionStorage.getItem(k) || ""; } catch (_) { return ""; } };
+    const setS = (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (_) {} };
+    patInput.value = getS(SESSION_PAT_KEY);
+    patInput.addEventListener("input", () => setS(SESSION_PAT_KEY, patInput.value.trim()));
+    function goStep(i) {
+      currentStep = Math.max(0, Math.min(3, i));
+      document.querySelectorAll(".page").forEach((el, idx) => el.classList.toggle("active", idx === currentStep));
+      document.querySelectorAll(".step-pill").forEach((el, idx) => { el.classList.toggle("active", idx === currentStep); el.classList.toggle("done", idx < currentStep); });
+      if (currentStep === 3) {
+        document.getElementById("sumApp").textContent = document.getElementById("appName").value.trim() || "-";
+        document.getElementById("sumPkg").textContent = document.getElementById("packageName").value.trim() || "-";
+        document.getElementById("sumVer").textContent = `${document.getElementById("versionName").value.trim() || "1.0.0"} (${document.getElementById("versionCode").value.trim() || "1"})`;
+        document.getElementById("sumIcon").textContent = iconBase64Png ? "Custom 1024px PNG" : "Default";
+        const n = htmlPasteInput.value.trim().length;
+        document.getElementById("sumHtml").textContent = n ? `${n.toLocaleString()} chars` : "Missing";
+      }
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      font-family: Inter, system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 14px;
+    htmlFileInput.addEventListener("change", async () => { const f = htmlFileInput.files?.[0]; if (f) { htmlPasteInput.value = await f.text(); statusEl.textContent = `Loaded HTML: ${f.name}`; } });
+    iconFileInput.addEventListener("change", async () => {
+      const f = iconFileInput.files?.[0]; if (!f) return;
+      const url = URL.createObjectURL(f); const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas"); c.width = c.height = 1024;
+        c.getContext("2d").drawImage(img, 0, 0, 1024, 1024);
+        iconBase64Png = c.toDataURL("image/png").split(",")[1] || "";
+        iconPreview.src = `data:image/png;base64,${iconBase64Png}`; iconBox.classList.add("has-img");
+        URL.revokeObjectURL(url); statusEl.textContent = `Icon ready: ${f.name}`;
+      };
+      img.src = url;
+    });
+    function clearIcon() { iconFileInput.value = ""; iconBase64Png = ""; iconPreview.removeAttribute("src"); iconBox.classList.remove("has-img"); }
+    const toB64 = s => btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(""));
+    async function upsertFile(repo, headers, path, content, message) {
+      const g = await fetch(`https://api.github.com/repos/${repo}/contents/${path}?ref=main`, { headers });
+      const ex = g.ok ? await g.json() : null;
+      const p = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, { method:"PUT", headers, body:JSON.stringify({ message, content, branch:"main", ...(ex?.sha ? { sha:ex.sha } : {}) }) });
+      if (!p.ok) throw new Error(`${path} push failed (${p.status})`);
     }
-    .app {
-      max-width: 620px;
-      margin: 0 auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      overflow: hidden;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    async function startBuild(mode) {
+      const pat = patInput.value.trim() || getS(SESSION_PAT_KEY);
+      const html = htmlPasteInput.value;
+      if (!pat) { statusEl.textContent = "Step 2 mein GitHub PAT bharo."; return; }
+      if (!html.trim()) { statusEl.textContent = "Step 3 mein HTML upload ya paste karo."; return; }
+      const appName = document.getElementById("appName").value.trim() || "Tech Hisab Pro";
+      const pkg = document.getElementById("packageName").value.trim() || "com.techhisabpro";
+      const vc = String(document.getElementById("versionCode").value.trim() || "1");
+      const vn = document.getElementById("versionName").value.trim() || "1.0.0";
+      const wf = mode === "aab" ? "build-aab.yml" : "build.yml";
+      const headers = { Authorization:`Bearer ${pat}`, Accept:"application/vnd.github+json", "Content-Type":"application/json" };
+      document.getElementById("buildApkBtn").disabled = document.getElementById("buildAabBtn").disabled = true;
+      try {
+        statusEl.textContent = "1/3: build-src/index.html update ho raha hai...";
+        await upsertFile(STUDIO_CONFIG.repo, headers, "build-src/index.html", toB64(html), `Update HTML for ${appName}`);
+        if (iconBase64Png) { statusEl.textContent = "2/3: build-src/icon.png update ho raha hai..."; await upsertFile(STUDIO_CONFIG.repo, headers, "build-src/icon.png", iconBase64Png, `Update icon for ${appName}`); }
+        statusEl.textContent = `3/3: ${wf} trigger ho raha hai...`;
+        const inputs = mode === "aab" ? { app_name:appName, package_name:pkg, version_code:vc, version_name:vn } : { app_name:appName, package_name:pkg };
+        const d = await fetch(`https://api.github.com/repos/${STUDIO_CONFIG.repo}/actions/workflows/${wf}/dispatches`, { method:"POST", headers, body:JSON.stringify({ ref:"main", inputs }) });
+        if (d.status !== 204) throw new Error(`Dispatch failed (${d.status})`);
+        statusEl.innerHTML = `${mode.toUpperCase()} build started! <a href="https://github.com/${STUDIO_CONFIG.repo}/actions" target="_blank" rel="noopener">Open Actions</a>`;
+      } catch (e) { statusEl.textContent = `Error: ${e.message}`; }
+      finally { document.getElementById("buildApkBtn").disabled = document.getElementById("buildAabBtn").disabled = false; }
     }
-    .topbar {
-      padding: 18px 20px 14px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.65);
-    }
-    .topbar h1 { margin: 0; font-size: 20px; }
-    .topbar p { margin: 4px 0 14px; font-size: 12.5px; color: var(--muted); }
-    .stepper {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-    .step-pill {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      border-radius: 10px;
-      padding: 8px 6px;
-      font-size: 11.5px;
-      font-weight: 600;
-      text-align: center;
-      cursor: pointer;
-    }
-    .step-pill.active {
-      background: rgba(2, 132, 199, 0.18);
-      border-color: #38bdf8;
-      color: #e0f2fe;
-    }
-    .step-pill.done {
-      border-color: rgba(22, 163, 74, 0.6);
-      color: #86efac;
-    }
-    .body { padding: 20px; }
-    .page { display: none; }
-    .page.active { display: block; }
-    .page-title { margin: 0 0 4px; font-size: 17px; }
-    .page-sub { margin: 0 0 16px; font-size: 12.5px; color: var(--muted); }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .field { margin-bottom: 14px; }
-    label { display: block; font-size: 12.5px; color: #cbd5e1; margin-bottom: 6px; }
-    input, textarea {
-      width: 100%;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 14px;
-    }
-    textarea {
-      min-height: 150px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-    }
-    .badge-box {
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 13px;
-      color: #cbd5e1;
-      margin-bottom: 14px;
-      line-height: 1.5;
-    }
-    .icon
+    function installApk() { window.open(STUDIO_CONFIG.releaseUrl, "_blank", "noopener"); }
+    function uninstallApp() { const pkg = document.getElementById("packageName").value.trim(); if (pkg) window.location.href = `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:${pkg};end`; }
+  </script>
+</body>
+</html>
